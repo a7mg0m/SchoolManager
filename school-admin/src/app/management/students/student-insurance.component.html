@@ -1,0 +1,132 @@
+<div class="card insurance-card">
+  <div class="insurance-head">
+    <h5 class="mb-0"><i class="pe-7s-id me-1"></i>{{ 'studentInsurance.title' | translate }}</h5>
+    <div class="d-flex flex-wrap gap-2">
+      @if (!isLoading() && !loadErrorKey() && !isEditing()) {
+        <button type="button" class="btn btn-sm btn-outline-primary" *appCan="'edit'" (click)="edit()" [disabled]="isPrinting()">
+          <i class="pe-7s-note"></i> {{ 'common.edit' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm btn-primary" (click)="print()" [disabled]="isPrinting() || isPhotoBusy()">
+          @if (isPrinting()) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          } @else {
+            <i class="pe-7s-print"></i>
+          }
+          {{ 'studentInsurance.print' | translate }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="card-body">
+    @if (successKey(); as key) {
+      <div class="alert alert-success alert-dismissible py-2" role="status">
+        {{ key | translate }}
+        <button type="button" class="btn-close" [attr.aria-label]="'common.close' | translate" (click)="successKey.set(null)"></button>
+      </div>
+    }
+    @if (printErrorKey(); as key) {
+      <div class="alert alert-danger py-2" role="alert">{{ key | translate }}</div>
+    }
+
+    <div class="row g-4">
+      <!-- Photo -->
+      <div class="col-sm-auto">
+        <div class="photo-box">
+          @if (isPhotoBusy()) {
+            <span class="spinner-border" role="status"><span class="visually-hidden">{{ 'common.loading' | translate }}</span></span>
+          } @else if (photoUrl()) {
+            <img [src]="photoUrl()" [alt]="'studentInsurance.photo' | translate" />
+          } @else {
+            <i class="pe-7s-user"></i>
+            <small>{{ (photoErrorKey() ? 'studentInsurance.photoNotLoaded' : 'studentInsurance.noPhoto') | translate }}</small>
+          }
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          @if (photoErrorKey() && !isPhotoBusy()) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadPhoto()">{{ 'studentInsurance.retry' | translate }}</button>
+          }
+          @if (student().parentId) {
+            <a class="btn btn-sm btn-outline-primary" *appCan="'edit'; route: '/management/parents'"
+               [routerLink]="['/management/parents/save', student().parentId]">
+              {{ 'studentInsurance.changePhoto' | translate }}
+            </a>
+          }
+        </div>
+        <div class="form-text photo-hint">{{ 'studentInsurance.photoHint' | translate }}</div>
+        @if (photoErrorKey(); as key) {
+          <div class="text-danger small mt-1 photo-hint" role="alert">{{ key | translate }}</div>
+        }
+      </div>
+
+      <!-- Number and years -->
+      <div class="col">
+        @if (isLoading()) {
+          <div class="py-4 text-center">
+            <span class="spinner-border" role="status"><span class="visually-hidden">{{ 'common.loading' | translate }}</span></span>
+          </div>
+        } @else if (loadErrorKey()) {
+          <div class="alert alert-warning d-flex flex-wrap gap-2 justify-content-between align-items-center" role="alert">
+            <span>{{ loadErrorKey()! | translate }}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="load()">{{ 'studentInsurance.retry' | translate }}</button>
+          </div>
+        } @else if (isEditing()) {
+          <form (submit)="save($event)" novalidate>
+            <div class="mb-3">
+              <label for="insuranceNumber" class="form-label">{{ 'studentInsurance.number' | translate }}</label>
+              <input type="text" id="insuranceNumber" class="form-control" dir="ltr" autocomplete="off"
+                     [attr.maxlength]="maxNumberLength" [value]="numberValue()" [disabled]="isSaving()"
+                     (input)="numberValue.set($any($event.target).value)" />
+              <div class="form-text">{{ 'studentInsurance.numberHint' | translate }}</div>
+            </div>
+            <fieldset class="mb-3" [disabled]="isSaving()">
+              <legend class="form-label fs-6">{{ 'studentInsurance.years' | translate }}</legend>
+              <div class="d-flex flex-wrap gap-3">
+                @for (year of yearOptions(); track year.id) {
+                  <div class="form-check">
+                    <input type="checkbox" class="form-check-input" [id]="'insurance-year-' + year.id"
+                           [checked]="selectedYears().has(year.id)" (change)="toggleYear(year.id)" />
+                    <label class="form-check-label" [attr.for]="'insurance-year-' + year.id">{{ year.name }}</label>
+                  </div>
+                } @empty {
+                  <span class="text-muted">{{ 'studentInsurance.noYearsAvailable' | translate }}</span>
+                }
+              </div>
+            </fieldset>
+            @if (saveErrorKey(); as key) {
+              <div class="alert alert-danger py-2" role="alert">{{ key | translate }}</div>
+            }
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                @if (isSaving()) {
+                  <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                }
+                {{ 'common.save' | translate }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="isEditing.set(false)" [disabled]="isSaving()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </form>
+        } @else if (isEmpty()) {
+          <p class="text-muted mb-0">{{ 'studentInsurance.empty' | translate }}</p>
+        } @else {
+          <dl class="mb-0">
+            <dt>{{ 'studentInsurance.number' | translate }}</dt>
+            <dd><span class="insurance-number" dir="ltr">{{ insurance()?.insuranceNumber || '-' }}</span></dd>
+            <dt>{{ 'studentInsurance.years' | translate }}</dt>
+            <dd class="d-flex flex-wrap gap-2 mb-0">
+              @for (year of insurance()?.years; track year.academicYearId) {
+                <span class="badge bg-primary">{{ year.name }}</span>
+              } @empty {
+                -
+              }
+            </dd>
+          </dl>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-insurance-card />

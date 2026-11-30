@@ -15,6 +15,12 @@ import { LanguageService } from '../../ThemeOptions/store/language.service';
 import { Student, StudentStatus, STUDENT_STATUSES, studentStatusInfo } from '../../core/models/student.model';
 import { Parent } from '../../core/models/parent.model';
 import {
+  FamilyDocument,
+  FamilyDocumentService,
+  FamilyDocumentType,
+  familyDocumentErrorKey
+} from '../../core/services/family-document.service';
+import {
   StudentFee,
   FeeStatus,
   FEE_STATUSES,
@@ -54,6 +60,9 @@ export class StudentProfileComponent implements OnInit, OnDestroy {
   isSavingStatus = signal(false);
   statusError = signal<string | null>(null);
   parent = signal<Parent | null>(null);
+  readonly docTypes = FamilyDocumentType;
+  documents = signal<FamilyDocument[]>([]);
+  documentsErrorKey = signal<string | null>(null);
   fees = signal<StudentFee[]>([]);
   currentLanguage = signal<string>('en');
 
@@ -127,8 +136,13 @@ export class StudentProfileComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private activatedRoute: ActivatedRoute,
     private router: Router,
-    private modalService: NgbModal
+    private modalService: NgbModal,
+    private documentService: FamilyDocumentService
   ) {}
+
+  documentOf(ownerId: string | null | undefined, type: FamilyDocumentType): FamilyDocument | null {
+    return this.documents().find(d => d.ownerId === ownerId && d.type === type) ?? null;
+  }
 
   openStatusDialog(template: TemplateRef<unknown>): void {
     const s = this.student();
@@ -201,6 +215,8 @@ export class StudentProfileComponent implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.notFound.set(false);
+    this.documents.set([]);
+    this.documentsErrorKey.set(null);
     this.feesUnavailable.set(false);
     this.statusFilter.set('');
   }
@@ -221,14 +237,21 @@ export class StudentProfileComponent implements OnInit, OnDestroy {
 
         return forkJoin({
           parent: student.parentId ? safe(this.parentService.getById(student.parentId)) : of(null),
+          documents: student.parentId
+            ? this.documentService.getByParent(student.parentId).pipe(catchError(error => {
+                this.documentsErrorKey.set(familyDocumentErrorKey(error));
+                return of([] as FamilyDocument[]);
+              }))
+            : of([] as FamilyDocument[]),
           fees: safe(this.studentFeeService.getByStudent(student.id)),
           academicYears: safe(this.academicYearService.getAll()),
           stages: safe(this.stageService.getAllStages()),
           grades: safe(this.gradeService.getAllGrades()),
           sections: safe(this.sectionService.getAll())
         }).pipe(
-          tap(({ parent, fees, academicYears, stages, grades, sections }) => {
+          tap(({ parent, documents, fees, academicYears, stages, grades, sections }) => {
             this.parent.set(parent?.status === 200 ? parent.data : null);
+            this.documents.set(documents);
             this.academicYearMap.set(new Map(ok(academicYears).map(a => [a.id, a])));
             this.stageMap.set(new Map(ok(stages).map(s => [s.id, s])));
             this.gradeMap.set(new Map(ok(grades).map(g => [g.id, g])));

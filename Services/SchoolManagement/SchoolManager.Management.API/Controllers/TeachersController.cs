@@ -185,6 +185,7 @@ namespace SchoolManager.Management.API.Controllers
 		}
 
 		/// <summary>Creates the teacher; the Identity service creates its login User and UserProfile (via Kafka).</summary>
+		[StaffOnly]
 		[HttpPost("create")]
 		public async Task<ActionResult<Guid>> Create([FromBody] CreateTeacherDto dto, CancellationToken cancellationToken)
 		{
@@ -208,6 +209,7 @@ namespace SchoolManager.Management.API.Controllers
 		}
 
 		/// <summary>Updates the teacher; the Identity service updates its login User and UserProfile (via Kafka).</summary>
+		[StaffOnly]
 		[HttpPut("update")]
 		public async Task<IActionResult> Update([FromBody] UpdateTeacherDto dto, CancellationToken cancellationToken)
 		{
@@ -234,6 +236,7 @@ namespace SchoolManager.Management.API.Controllers
 		}
 
 		/// <summary>Deletes the teacher; the Identity service deletes its login User and UserProfile (via Kafka).</summary>
+		[StaffOnly]
 		[HttpDelete("delete/{id}")]
 		public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
 		{
@@ -249,6 +252,7 @@ namespace SchoolManager.Management.API.Controllers
 		/// Re-sends all teachers to the Identity service, creating missing logins
 		/// (e.g. for teachers added before the Kafka sync existed). Safe to call more than once.
 		/// </summary>
+		[StaffOnly]
 		[HttpPost("sync-accounts")]
 		public async Task<IActionResult> SyncAccounts(CancellationToken cancellationToken)
 		{

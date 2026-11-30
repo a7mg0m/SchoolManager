@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -9,6 +9,7 @@ import {
   CreateTeacherRequest,
   UpdateTeacherRequest
 } from '../../core/models/teacher.model';
+import { TeacherDocumentsComponent } from './teacher-documents.component';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -58,6 +59,9 @@ export class TeacherSaveComponent implements OnInit, OnDestroy {
 
   /** Fields the backend does not allow changing after creation */
   private readonly createOnlyFields = ['dateOfBirth', 'nationalId', 'gender'];
+
+  /** National ID and certificates: files chosen for a new teacher are uploaded after the save */
+  readonly documents = viewChild(TeacherDocumentsComponent);
 
   // Subject for cleanup
   private destroy$ = new Subject<void>();
@@ -295,7 +299,7 @@ export class TeacherSaveComponent implements OnInit, OnDestroy {
       .create(request)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => this.handleSaveResponse(response.status, response.message, 'teachers.created', 'teachers.createFailed'),
+        next: (response) => this.handleSaveResponse(response.status, response.message, 'teachers.created', 'teachers.createFailed', response.insertedId),
         error: (error) => {
           console.error('Error creating teacher:', error);
           this.errorMessage.set(this.translate.instant('teachers.createFailed'));
@@ -330,7 +334,7 @@ export class TeacherSaveComponent implements OnInit, OnDestroy {
       .update(request)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => this.handleSaveResponse(response.status, response.message, 'teachers.updated', 'teachers.updateFailed'),
+        next: (response) => this.handleSaveResponse(response.status, response.message, 'teachers.updated', 'teachers.updateFailed', this.teacherId),
         error: (error) => {
           console.error('Error updating teacher:', error);
           this.errorMessage.set(this.translate.instant('teachers.updateFailed'));
@@ -342,11 +346,16 @@ export class TeacherSaveComponent implements OnInit, OnDestroy {
   /**
    * Shared success/failure handling for create and update
    */
-  private handleSaveResponse(status: number, message: string, successKey: string, failKey: string): void {
+  private handleSaveResponse(status: number, message: string, successKey: string, failKey: string, teacherId: string | null): void {
     if (status === 200) {
       this.successMessage.set(this.translate.instant(successKey));
-      // Navigate back after 1 second (keep isSaving to block duplicate submits)
-      setTimeout(() => this.router.navigate(['/management/teachers']), 1000);
+      // isSaving stays true from here: saving again would add the teacher twice
+      const documents = this.documents();
+      if (documents) {
+        void documents.uploadWaiting(teacherId);
+      } else {
+        this.backSoon();
+      }
     } else if (message === 'LoginNameExists') {
       this.loginNameTaken();
     } else if (message && ACCOUNT_ERROR_KEYS[message]) {
@@ -359,6 +368,11 @@ export class TeacherSaveComponent implements OnInit, OnDestroy {
       this.errorMessage.set(message || this.translate.instant(failKey));
       this.isSaving.set(false);
     }
+  }
+
+  /** Everything is saved: back to the list after 1 second */
+  backSoon(): void {
+    setTimeout(() => this.router.navigate(['/management/teachers']), 1000);
   }
 
   /**

@@ -13,6 +13,7 @@ namespace SchoolManager.Management.Application
             RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).When(x => x.Latitude.HasValue).WithMessage("LatitudeInvalid");
             RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).When(x => x.Longitude.HasValue).WithMessage("LongitudeInvalid");
             RuleFor(x => x).Must(x => x.Latitude.HasValue == x.Longitude.HasValue).WithMessage("LocationIncomplete");
+            RuleFor(x => x.CardDetails!).SetValidator(new SchoolCardDetailsDtoValidator()).When(x => x.CardDetails is not null);
         }
     }
 }

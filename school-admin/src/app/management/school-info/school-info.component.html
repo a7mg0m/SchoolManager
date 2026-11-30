@@ -281,6 +281,40 @@
             </div>
           </div>
 
+          <!-- Printed on the students' insurance cards -->
+          <div class="row mt-4">
+            <div class="col-12">
+              <div class="card border-light">
+                <div class="card-header bg-light">
+                  <h5 class="mb-0">{{ 'schoolInfo.card.title' | translate }}</h5>
+                </div>
+                <div class="card-body" formGroupName="cardDetails">
+                  <p class="form-text mt-0">{{ 'schoolInfo.card.hint' | translate }}</p>
+                  @if (cardDetailsFailed()) {
+                    <div class="alert alert-warning d-flex flex-wrap gap-2 justify-content-between align-items-center py-2" role="alert">
+                      <span>{{ 'schoolInfo.card.loadFailed' | translate }}</span>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadCardDetails()">
+                        {{ 'schoolInfo.card.retry' | translate }}
+                      </button>
+                    </div>
+                  }
+                  <div class="row">
+                    @for (field of cardFields; track field.name) {
+                      <div class="col-md-6 mb-3">
+                        <label class="form-label" [attr.for]="'card-' + field.name">{{ 'schoolInfo.card.' + field.name | translate }}</label>
+                        <input type="text" class="form-control" [id]="'card-' + field.name" [formControlName]="field.name"
+                               [class.is-invalid]="hasError('cardDetails.' + field.name, 'maxlength')" />
+                        @if (hasError('cardDetails.' + field.name, 'maxlength')) {
+                          <div class="invalid-feedback">{{ 'schoolInfo.card.tooLong' | translate: { max: field.max } }}</div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- School album (needs a saved school info; uploads right away, not with Save) -->
           <app-school-album
             [enabled]="isEditMode() && !!existingSchoolInfo?.id"
@@ -293,7 +327,7 @@
             <div class="col">
               <div class="d-flex gap-2">
                 <button
-                  *appCan="'edit'"
+                  *appCan="isEditMode() ? 'edit' : 'add'"
                   type="submit"
                   class="btn btn-primary"
                   [disabled]="!form.valid || isSaving()"

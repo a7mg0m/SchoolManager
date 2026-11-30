@@ -47,6 +47,7 @@ import {
 
   // Notification components
   SchoolEventListComponent,
+  FeedbackListComponent,
   SchoolEventSaveComponent,
   SchoolEventAttendanceComponent,
   NotificationListComponent,
@@ -180,6 +181,7 @@ const routes: Routes = [
 
       // Notification
       {path: 'notification/school-events', component: SchoolEventListComponent, data: {extraParameter: 'notificationMenu'}},
+      {path: 'notification/feedback', component: FeedbackListComponent, data: {extraParameter: 'notificationMenu'}},
       {path: 'notification/school-events/save', component: SchoolEventSaveComponent, data: {extraParameter: 'notificationMenu', permission: 'add'}},
       {path: 'notification/school-events/save/:id', component: SchoolEventSaveComponent, data: {extraParameter: 'notificationMenu', permission: 'edit'}},
       {path: 'notification/school-events/:id/attendance', component: SchoolEventAttendanceComponent, data: {extraParameter: 'notificationMenu'}},

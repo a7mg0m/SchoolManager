@@ -106,6 +106,42 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                     b.ToTable("ClinicVisits", (string)null);
                 });
 
+            modelBuilder.Entity("SchoolManager.Management.Domain.FamilyDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Type")
+                        .IsUnique();
+
+                    b.ToTable("FamilyDocuments", (string)null);
+                });
+
             modelBuilder.Entity("SchoolManager.Management.Domain.Grade", b =>
                 {
                     b.Property<Guid>("Id")
@@ -292,6 +328,18 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("Governorate")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Hospital")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("InsuranceBranchManager")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<double?>("Latitude")
                         .HasColumnType("float");
 
@@ -304,6 +352,14 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PrincipalName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SpecialistClinic")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
@@ -485,6 +541,52 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                     b.HasIndex("StageId");
 
                     b.ToTable("Students", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.StudentHealthInsurance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InsuranceNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InsuranceNumber")
+                        .IsUnique()
+                        .HasFilter("[InsuranceNumber] IS NOT NULL");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique();
+
+                    b.ToTable("StudentHealthInsurances", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.StudentHealthInsuranceYear", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentHealthInsuranceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcademicYearId");
+
+                    b.HasIndex("StudentHealthInsuranceId", "AcademicYearId")
+                        .IsUnique();
+
+                    b.ToTable("StudentHealthInsuranceYears", (string)null);
                 });
 
             modelBuilder.Entity("SchoolManager.Management.Domain.StudentMedicalProfile", b =>
@@ -695,6 +797,49 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Teachers", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.TeacherDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "TeacherId" }, "IX_TeacherDocuments_TeacherId");
+
+                    b.HasIndex(new[] { "TeacherId" }, "IX_TeacherDocuments_TeacherId_NationalId")
+                        .IsUnique()
+                        .HasFilter("[Type] = 1");
+
+                    b.ToTable("TeacherDocuments", (string)null);
                 });
 
             modelBuilder.Entity("SchoolManager.Management.Domain.Timetable", b =>
@@ -973,6 +1118,41 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.FamilyDocument", b =>
+                {
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("FamilyDocumentId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("FamilyDocumentId");
+
+                            b1.ToTable("FamilyDocuments");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FamilyDocumentId");
+                        });
+
+                    b.Navigation("AuditInfo")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SchoolManager.Management.Domain.Grade", b =>
@@ -1722,6 +1902,64 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                     b.Navigation("Stage");
                 });
 
+            modelBuilder.Entity("SchoolManager.Management.Domain.StudentHealthInsurance", b =>
+                {
+                    b.HasOne("SchoolManager.Management.Domain.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("StudentHealthInsuranceId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("StudentHealthInsuranceId");
+
+                            b1.ToTable("StudentHealthInsurances");
+
+                            b1.WithOwner()
+                                .HasForeignKey("StudentHealthInsuranceId");
+                        });
+
+                    b.Navigation("AuditInfo")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.StudentHealthInsuranceYear", b =>
+                {
+                    b.HasOne("SchoolManager.Management.Domain.AcademicYear", "AcademicYear")
+                        .WithMany()
+                        .HasForeignKey("AcademicYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SchoolManager.Management.Domain.StudentHealthInsurance", null)
+                        .WithMany("Years")
+                        .HasForeignKey("StudentHealthInsuranceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AcademicYear");
+                });
+
             modelBuilder.Entity("SchoolManager.Management.Domain.StudentMedicalProfile", b =>
                 {
                     b.HasOne("SchoolManager.Management.Domain.Student", "Student")
@@ -1981,6 +2219,41 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("FullName")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.TeacherDocument", b =>
+                {
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("TeacherDocumentId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("TeacherDocumentId");
+
+                            b1.ToTable("TeacherDocuments");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TeacherDocumentId");
+                        });
+
+                    b.Navigation("AuditInfo")
                         .IsRequired();
                 });
 
@@ -2331,6 +2604,11 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("SchoolManager.Management.Domain.Stage", b =>
                 {
                     b.Navigation("Grades");
+                });
+
+            modelBuilder.Entity("SchoolManager.Management.Domain.StudentHealthInsurance", b =>
+                {
+                    b.Navigation("Years");
                 });
 
             modelBuilder.Entity("SchoolManager.Management.Domain.Subject", b =>

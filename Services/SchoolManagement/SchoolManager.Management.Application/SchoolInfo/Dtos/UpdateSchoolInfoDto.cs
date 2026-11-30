@@ -13,5 +13,8 @@ namespace SchoolManager.Management.Application
         /// <summary>School location on the map (WGS84 degrees); both or neither</summary>
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
+
+        /// <summary>Insurance card details: replaces all five; leave it out to keep the saved ones</summary>
+        public SchoolCardDetailsDto? CardDetails { get; set; }
     }
 }

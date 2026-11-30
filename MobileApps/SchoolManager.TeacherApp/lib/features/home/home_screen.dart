@@ -30,6 +30,8 @@ import '../exams/exam_screens.dart';
 import '../timetable/teacher_timetable_screen.dart';
 import '../timetable/teacher_timetable_service.dart';
 import '../../core/live/live_refresh.dart';
+import '../feedback/feedback_screen.dart';
+import '../documents/documents_screen.dart';
 
 /// Teacher home: greeting, the important notice and the teacher services; the bottom bar stays on every page.
 class HomeScreen extends StatefulWidget {
@@ -942,6 +944,32 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   _openSchoolInfo();
+                },
+              ),
+              ListTile(
+                key: const ValueKey('menu-documents'),
+                leading: const Icon(Icons.folder_shared_rounded, color: AppTheme.blue),
+                title: Text(tr('مستنداتي', 'My documents')),
+                subtitle: Text(tr('بطاقة الهوية والشهادات', 'National ID and certificates')),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _nav.push(MaterialPageRoute(builder: (_) => DocumentsScreen(onSessionExpired: _logout)));
+                },
+              ),
+              ListTile(
+                key: const ValueKey('menu-feedback'),
+                leading: const Icon(Icons.forum_rounded, color: AppTheme.blue),
+                title: Text(tr('الشكاوى والمقترحات', 'Complaints & suggestions')),
+                subtitle: Text(tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply')),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => FeedbackScreen(
+                      senderName: session?.displayName ?? '',
+                      academicYearId: AcademicYearController.instance.selectedId,
+                      onSessionExpired: _logout,
+                    ),
+                  ));
                 },
               ),
               // Light / dark / auto (follows the phone); saved on the device

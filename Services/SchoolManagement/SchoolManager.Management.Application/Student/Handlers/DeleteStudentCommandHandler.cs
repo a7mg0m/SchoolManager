@@ -9,8 +9,13 @@ namespace SchoolManager.Management.Application
 		private readonly IStudentRepository _repository;
 		private readonly IUnitOfWork _unitOfWork;
 
-		public DeleteStudentCommandHandler(IStudentRepository repository, IUnitOfWork unitOfWork)
+		private readonly IFamilyDocumentRepository _documents;
+		private readonly IPrivateFileStorage _files;
+
+		public DeleteStudentCommandHandler(IStudentRepository repository, IUnitOfWork unitOfWork, IFamilyDocumentRepository documents, IPrivateFileStorage files)
 		{
+			_documents = documents;
+			_files = files;
 			_repository = repository;
 			_unitOfWork = unitOfWork;
 		}
@@ -23,8 +28,10 @@ namespace SchoolManager.Management.Application
 				return false;
 
 			_repository.Remove(entity);
+			var documentFiles = await _documents.RemoveAsync([entity.Id], cancellationToken);
 
 			await _unitOfWork.SaveChangesAsync();
+			_files.DeleteFiles(documentFiles);
 
 			return true;
 		}

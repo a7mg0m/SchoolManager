@@ -21,6 +21,7 @@ namespace SchoolManager.Identity.API.Controllers
         }
 
         /// <summary>Whole menu tree with the permissions of one employee group (for the permission screen).</summary>
+        [StaffOnly]
         [HttpGet("get-by-group/{groupId}")]
         public async Task<IActionResult> GetByGroup(Guid groupId, CancellationToken cancellationToken)
         {
@@ -32,6 +33,7 @@ namespace SchoolManager.Identity.API.Controllers
         }
 
         /// <summary>Replace all permissions of a group (items left out or with all flags false lose access).</summary>
+        [StaffOnly]
         [HttpPut("save")]
         public async Task<IActionResult> Save([FromBody] SaveGroupPermissionsDto dto, CancellationToken cancellationToken)
         {

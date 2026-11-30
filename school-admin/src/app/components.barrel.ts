@@ -38,6 +38,7 @@ export { StudentFeeListComponent } from './financial/student-fees/student-fee-li
 export { StudentFeeAssignComponent } from './financial/student-fees/student-fee-assign.component';
 // Notification components
 export { SchoolEventListComponent } from './notification/school-events/school-event-list.component';
+export { FeedbackListComponent } from './notification/feedback/feedback-list.component';
 // Reports
 export { StudentsStatusReportComponent } from './reports/students-status/students-status-report.component';
 export { ExpensesReportComponent } from './reports/expenses/expenses-report.component';

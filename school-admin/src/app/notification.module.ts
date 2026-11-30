@@ -10,6 +10,7 @@ import { SchoolEventAttendanceComponent } from './notification/school-events/sch
 import { NotificationListComponent } from './notification/notifications/notification-list.component';
 import { NotificationSaveComponent } from './notification/notifications/notification-save.component';
 import { NotificationTargetsComponent } from './notification/notifications/notification-targets.component';
+import { FeedbackListComponent } from './notification/feedback/feedback-list.component';
 
 @NgModule({
   declarations: [
@@ -20,7 +21,8 @@ import { NotificationTargetsComponent } from './notification/notifications/notif
     SchoolEventAttendanceComponent,
     NotificationListComponent,
     NotificationSaveComponent,
-    NotificationTargetsComponent
+    NotificationTargetsComponent,
+    FeedbackListComponent
   ],
   imports: [
     SharedModule
@@ -30,7 +32,8 @@ import { NotificationTargetsComponent } from './notification/notifications/notif
     SchoolEventSaveComponent,
     NotificationListComponent,
     NotificationSaveComponent,
-    NotificationTargetsComponent
+    NotificationTargetsComponent,
+    FeedbackListComponent
   ]
 })
 export class NotificationModule { }

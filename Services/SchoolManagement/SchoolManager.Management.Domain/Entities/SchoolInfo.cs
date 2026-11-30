@@ -14,6 +14,16 @@ namespace SchoolManager.Management.Domain
         public double? Latitude { get; private set; }
         public double? Longitude { get; private set; }
 
+        // Printed on the students' health insurance cards (the same for the whole school)
+        public string? Governorate { get; private set; }
+        public string? SpecialistClinic { get; private set; }
+        public string? Hospital { get; private set; }
+        public string? PrincipalName { get; private set; }
+        public string? InsuranceBranchManager { get; private set; }
+
+        public const int MaxGovernorateLength = 100;
+        public const int MaxCardDetailLength = 200;
+
         public AuditInfo AuditInfo { get; private set; }
 
         /// <summary>School album: URLs of the uploaded files</summary>
@@ -43,6 +53,18 @@ namespace SchoolManager.Management.Domain
             Latitude = latitude;
             Longitude = longitude;
             AuditInfo = auditInfo;
+        }
+
+        /// <summary>Replaces the insurance card details (trimmed; blank is null)</summary>
+        public void SetCardDetails(string? governorate, string? specialistClinic, string? hospital, string? principalName, string? insuranceBranchManager)
+        {
+            static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+            Governorate = Clean(governorate);
+            SpecialistClinic = Clean(specialistClinic);
+            Hospital = Clean(hospital);
+            PrincipalName = Clean(principalName);
+            InsuranceBranchManager = Clean(insuranceBranchManager);
         }
     }
 }

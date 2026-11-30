@@ -3,6 +3,7 @@ using BuildingBlocks.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SchoolManager.Management.Application;
 using SchoolManager.Management.Domain;
 
 namespace SchoolManager.Management.Infrastructure
@@ -25,14 +26,25 @@ namespace SchoolManager.Management.Infrastructure
             services.AddScoped<IStudentRepository, StudentRepository>();
             services.AddScoped<ISubjectRepository, SubjectRepository>();
             services.AddScoped<IStudentMedicalProfileRepository, StudentMedicalProfileRepository>();
+            services.AddScoped<IStudentHealthInsuranceRepository, StudentHealthInsuranceRepository>();
             services.AddScoped<IVaccineRepository, VaccineRepository>();
             services.AddScoped<IVaccinationCampaignRepository, VaccinationCampaignRepository>();
             services.AddScoped<IStudentVaccinationRepository, StudentVaccinationRepository>();
             services.AddScoped<IClinicVisitRepository, ClinicVisitRepository>();
+            services.AddScoped<IFamilyDocumentRepository, FamilyDocumentRepository>();
+            services.AddScoped<ITeacherDocumentRepository, TeacherDocumentRepository>();
             services.AddScoped<ITeacherRepository, TeacherRepository>();
             services.AddScoped<ITimetableRepository, TimetableRepository>();
             services.AddScoped<ITimetableSlotRepository, TimetableSlotRepository>();
 			services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IExclusiveTransaction, ExclusiveTransaction>();
+
+            // Employee permissions ([RequirePermission]): read from the Identity service, through the gateway
+            services.AddHttpClient<IPermissionChecker, IdentityPermissionChecker>(client =>
+            {
+                client.BaseAddress = new Uri(configuration["IdentityService:BaseUrl"] ?? "http://localhost:53607/");
+                client.Timeout = TimeSpan.FromSeconds(10);
+            });
 
             // Kafka: events are stored in the outbox with the business change, then published in the background
             services.AddKafkaPublisher(configuration);

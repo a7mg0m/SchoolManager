@@ -70,6 +70,7 @@ namespace SchoolManager.Identity.Infrastructure
             new(Notification, null, "الإشعارات", "Notification", "pe-7s-bell", null, 6),
             new(Child(6, 1), Notification, "الإشعارات", "Notifications", null, "/notification/notifications", 1),
             new(Child(6, 2), Notification, "فعاليات المدرسة", "School Events", null, "/notification/school-events", 2),
+            new(Child(6, 3), Notification, "الشكاوى والمقترحات", "Complaints & Suggestions", null, "/notification/feedback", 3),
 
             // Exams & Homework
             new(Exam, null, "الامتحانات والواجبات", "Exams & Homework", "pe-7s-note2", null, 7),

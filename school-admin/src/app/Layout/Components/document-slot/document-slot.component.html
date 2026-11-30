@@ -1,0 +1,51 @@
+<div class="doc-slot" [class.empty]="!hasFile()">
+  <div class="doc-preview">
+    @if (busy()) {
+      <span class="spinner-border spinner-border-sm" role="status"></span>
+    } @else if (imageUrl()) {
+      <img [src]="imageUrl()" [alt]="title() ?? (label() | translate)" />
+    } @else if (hasFile()) {
+      <i [class]="isPdf() ? 'pe-7s-file' : 'pe-7s-photo'"></i>
+    } @else {
+      <i [class]="imageOnly() ? 'pe-7s-user' : 'pe-7s-id'"></i>
+    }
+  </div>
+
+  <div class="doc-body">
+    <div class="doc-label text-break">{{ title() ?? (label() | translate) }}</div>
+    <div class="doc-state">
+      @if (pending()) {
+        {{ 'familyDocuments.waiting' | translate }}
+      } @else if (document(); as doc) {
+        {{ 'familyDocuments.uploadedOn' | translate }} {{ doc.uploadedOn.substring(0, 10) }}
+      } @else {
+        {{ 'familyDocuments.notUploaded' | translate }}
+      }
+    </div>
+
+    <div class="d-flex flex-wrap gap-1 mt-2">
+      @if (hasFile()) {
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="view()" [disabled]="busy()">
+          {{ 'familyDocuments.view' | translate }}
+        </button>
+      }
+      @if (!readOnly()) {
+        @if (canReplace() || !hasFile()) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="picker.click()" [disabled]="busy() || disabled()">
+            {{ (hasFile() ? 'familyDocuments.replace' : 'familyDocuments.choose') | translate }}
+          </button>
+        }
+        @if (hasFile()) {
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove()" [disabled]="busy() || disabled()"
+                  [attr.aria-label]="'familyDocuments.remove' | translate" [title]="'familyDocuments.remove' | translate">
+            <i class="pe-7s-trash"></i>
+          </button>
+        }
+        <input #picker type="file" class="d-none" [accept]="accept()" (change)="choose($event)" />
+      }
+    </div>
+    @if (errorKey(); as key) {
+      <div class="text-danger small mt-1" role="alert">{{ key | translate }}</div>
+    }
+  </div>
+</div>

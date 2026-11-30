@@ -5,6 +5,7 @@ using SchoolManager.Identity.Application;
 
 namespace SchoolManager.Identity.API.Controllers
 {
+    [StaffOnly]
     [ApiController]
     [Route("api/role")]
     public class RolesController : ControllerBase

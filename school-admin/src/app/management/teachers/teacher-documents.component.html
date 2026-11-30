@@ -1,0 +1,92 @@
+<h6 class="mt-4 mb-3 text-muted">{{ 'teacherDocuments.title' | translate }}</h6>
+
+@if (loadErrorKey(); as key) {
+  <div class="alert alert-warning d-flex flex-wrap gap-2 justify-content-between align-items-center py-2">
+    <span>{{ key | translate }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="load()">{{ 'familyDocuments.retry' | translate }}</button>
+  </div>
+}
+
+@if (ready()) {
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <app-document-slot [type]="types.NationalId" [title]="'teacherDocuments.nationalId' | translate" [source]="service"
+                         [ownerId]="teacherId()" [document]="nationalId()" [disabled]="disabled()"
+                         (documentChange)="setNationalId($event)" (pendingChange)="setWaitingId($event)" />
+    </div>
+  </div>
+
+  <div class="fw-bold mb-2">{{ 'teacherDocuments.certificates' | translate }}</div>
+  <div class="row">
+    @for (certificate of certificates(); track certificate.id) {
+      <div class="col-md-6 mb-3">
+        <app-document-slot [type]="types.Certificate" [title]="certificate.title" [source]="service" [canReplace]="false"
+                           [ownerId]="teacherId()" [document]="certificate" [disabled]="disabled()"
+                           (documentChange)="certificateRemoved(certificate.id)" />
+      </div>
+    }
+  </div>
+
+  <!-- Certificates of a teacher that is not saved yet -->
+  @for (item of waiting(); track item) {
+    <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 mb-2">
+      <i class="pe-7s-file"></i>
+      <div class="flex-grow-1 text-break">
+        <strong>{{ item.title }}</strong>
+        <small class="text-muted d-block">{{ item.file.name }} · {{ 'familyDocuments.waiting' | translate }}</small>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeWaiting(item)" [disabled]="disabled()"
+              [attr.aria-label]="'familyDocuments.remove' | translate">
+        <i class="pe-7s-trash"></i>
+      </button>
+    </div>
+  }
+  @if (certificates().length === 0 && waiting().length === 0) {
+    <p class="text-muted small">{{ 'teacherDocuments.noCertificates' | translate }}</p>
+  }
+
+  <!-- Add a certificate: its name, then the file (Enter must not save the whole page) -->
+  <div class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label for="certificateTitle" class="form-label">{{ 'teacherDocuments.certificateName' | translate }}</label>
+      <input type="text" id="certificateTitle" class="form-control" [attr.maxlength]="maxTitle" [value]="newTitle()"
+             [placeholder]="'teacherDocuments.certificatePlaceholder' | translate" [disabled]="disabled() || adding()"
+             (input)="newTitle.set($any($event.target).value)" (keydown.enter)="$event.preventDefault()" />
+    </div>
+    <div class="col-md-6">
+      <button type="button" class="btn btn-outline-primary" (click)="picker.click()"
+              [disabled]="disabled() || adding() || !newTitle().trim()">
+        @if (adding()) {
+          <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+        } @else {
+          <i class="pe-7s-plus"></i>
+        }
+        {{ 'teacherDocuments.addCertificate' | translate }}
+      </button>
+      <input #picker type="file" class="d-none" [accept]="accept" (change)="addCertificate($event)" />
+    </div>
+  </div>
+  @if (addErrorKey(); as key) {
+    <div class="text-danger small mt-1" role="alert">{{ key | translate }}</div>
+  }
+  <div class="form-text mb-3">{{ 'teacherDocuments.hint' | translate }}</div>
+}
+
+<!-- The teacher is saved, but some files were not uploaded -->
+@if (hasFailures() && !uploading()) {
+  <div class="alert alert-warning" role="alert">
+    <strong>{{ 'familyDocuments.savedWithoutFiles' | translate }}</strong>
+    <ul class="mb-2">
+      @if (idFailure(); as key) {
+        <li>{{ 'teacherDocuments.nationalId' | translate }} - {{ key | translate }}</li>
+      }
+      @for (failure of certificateFailures(); track $index) {
+        <li>{{ failure.title }} - {{ failure.errorKey | translate }}</li>
+      }
+    </ul>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-primary" (click)="retry()">{{ 'familyDocuments.retry' | translate }}</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="leave.emit()">{{ 'teacherDocuments.backToTeachers' | translate }}</button>
+    </div>
+  </div>
+}

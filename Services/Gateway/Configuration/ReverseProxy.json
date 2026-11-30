@@ -8,7 +8,7 @@
       },
       "management-route": {
         "ClusterId": "management-cluster",
-        "Match": { "Path": "/api/{resource:regex(^(semester|section|timetable-slot|school-info|timetable|parent|teacher|grade|academic-year|subject|stage|student|vaccine|vaccination-campaign|student-vaccination|clinic-visit|student-medical-profile)$)}/{**catch-all}" },
+        "Match": { "Path": "/api/{resource:regex(^(semester|section|timetable-slot|school-info|timetable|parent|teacher|grade|academic-year|subject|stage|student|vaccine|vaccination-campaign|student-vaccination|clinic-visit|student-medical-profile|family-document|teacher-document|student-health-insurance)$)}/{**catch-all}" },
         "Transforms": [ { "RequestHeader": "Host", "Set": "localhost:5298" } ]
       },
       "management-album-upload-route": {
@@ -45,7 +45,7 @@
       },
       "notification-route": {
         "ClusterId": "notification-cluster",
-        "Match": { "Path": "/api/{resource:regex(^(notification|notification-target|school-event|event-target|chat|devices)$)}/{**catch-all}" },
+        "Match": { "Path": "/api/{resource:regex(^(notification|notification-target|school-event|event-target|chat|devices|feedback)$)}/{**catch-all}" },
         "Transforms": [ { "RequestHeader": "Host", "Set": "localhost:5233" } ]
       },
       "financial-route": {

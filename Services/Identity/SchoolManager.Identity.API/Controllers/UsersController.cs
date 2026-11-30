@@ -63,6 +63,7 @@ namespace SchoolManager.Identity.API.Controllers
             return Ok(new ApiResponse { data = available });
         }
 
+        [StaffOnly]
         [HttpGet("get-all")]
         public async Task<ActionResult<List<UserDto>>> GetAll(CancellationToken cancellationToken)
         {
@@ -71,6 +72,7 @@ namespace SchoolManager.Identity.API.Controllers
             return Ok(response);
         }
 
+        [StaffOnly]
         [HttpGet("get/{id}")]
         public async Task<ActionResult<UserDto>> GetById(Guid id, CancellationToken cancellationToken)
         {
@@ -82,6 +84,7 @@ namespace SchoolManager.Identity.API.Controllers
             return Ok(response);
         }
 
+        [StaffOnly]
         [HttpGet("search")]
         public async Task<ActionResult<List<UserDto>>> Search([FromQuery] string searchTerm, CancellationToken cancellationToken)
         {
@@ -89,6 +92,7 @@ namespace SchoolManager.Identity.API.Controllers
             var response = new ApiResponse { data = result };
             return Ok(response);
         }
+        [StaffOnly]
         [HttpPost("create")]
         public async Task<ActionResult<Guid>> Create([FromBody] CreateUserDto dto, CancellationToken cancellationToken)
         {
@@ -98,6 +102,7 @@ namespace SchoolManager.Identity.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id }, response);
         }
 
+        [StaffOnly]
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] UpdateUserDto dto, CancellationToken cancellationToken)
         {
@@ -118,6 +123,7 @@ namespace SchoolManager.Identity.API.Controllers
            
         }
 
+        [StaffOnly]
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {

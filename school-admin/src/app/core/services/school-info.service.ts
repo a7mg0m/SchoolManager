@@ -1,14 +1,16 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { HttpClient, HttpEvent } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpEvent } from '@angular/common/http';
 import { ApiService } from './api.service';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { HANDLES_FORBIDDEN } from '../interceptors/handles-forbidden';
 import {
   SchoolInfo,
   SchoolInfoResponse,
   SchoolInfoSingleResponse,
   SchoolInfoApiResponse,
   SchoolAlbumItem,
+  SchoolCardDetails,
   CreateSchoolInfoRequest,
   UpdateSchoolInfoRequest
 } from '../models/school-info.model';
@@ -104,6 +106,17 @@ export class SchoolInfoService {
   get(): Observable<SchoolInfoSingleResponse> {
     return this.apiService.get<SchoolInfoSingleResponse>(
       `${this.schoolInfoEndpoint}/get`
+    );
+  }
+
+  /**
+   * School details printed on the insurance cards (data null when there is no school info yet).
+   * Staff who may view the School Info or the Students page; the caller shows "not allowed" itself.
+   */
+  getCardDetails(): Observable<SchoolInfoApiResponse<SchoolCardDetails>> {
+    return this.http.get<SchoolInfoApiResponse<SchoolCardDetails>>(
+      `${environment.gatewayUrl}${this.schoolInfoEndpoint}/card-details`,
+      { context: new HttpContext().set(HANDLES_FORBIDDEN, true) }
     );
   }
 

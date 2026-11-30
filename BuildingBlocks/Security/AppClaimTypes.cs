@@ -17,5 +17,8 @@ namespace BuildingBlocks
 
         /// <summary>Id of the Bus (Attendance service) whose driver the user is.</summary>
         public const string BusId = "bus_id";
+
+        /// <summary>Role of the user (Identity service). Always present in tokens issued at login.</summary>
+        public const string RoleId = "role_id";
     }
 }

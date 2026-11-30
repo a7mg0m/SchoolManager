@@ -49,6 +49,19 @@ namespace SchoolManager.Management.API.Controllers
             return Ok(new ApiResponse { data = result.FirstOrDefault() });
         }
 
+        /// <summary>
+        /// School details printed on the students' insurance cards. Staff who may view the School Info page, or the
+        /// Students page (where the cards are printed). The public endpoints do not return them.
+        /// </summary>
+        [StaffOnly]
+        [RequirePermission("/management/school-info", PermissionAction.View, OrRoute = "/management/students")]
+        [HttpGet("card-details")]
+        public async Task<IActionResult> GetCardDetails(CancellationToken cancellationToken)
+        {
+            Response.Headers.CacheControl = "private, no-store";
+            return Ok(new ApiResponse { data = await _mediator.Send(new GetSchoolCardDetailsQuery(), cancellationToken) });
+        }
+
         [HttpGet("get/{id}")]
         public async Task<ActionResult<SchoolInfoDto>> GetById(Guid id, CancellationToken cancellationToken)
         {
@@ -59,6 +72,8 @@ namespace SchoolManager.Management.API.Controllers
             return Ok(new ApiResponse { data = result });
         }
 
+        [StaffOnly]
+        [RequirePermission("/management/school-info", PermissionAction.Add)]
         [HttpPost("create")]
         public async Task<ActionResult<Guid>> Create([FromBody] CreateSchoolInfoDto dto, CancellationToken cancellationToken)
         {
@@ -72,6 +87,8 @@ namespace SchoolManager.Management.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id }, new ApiResponse { InsertedId = id.ToString() });
         }
 
+        [StaffOnly]
+        [RequirePermission("/management/school-info", PermissionAction.Edit)]
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] UpdateSchoolInfoDto dto, CancellationToken cancellationToken)
         {
@@ -89,6 +106,8 @@ namespace SchoolManager.Management.API.Controllers
             return Ok(new ApiResponse { message = "Updated Successfully" });
         }
 
+        [StaffOnly]
+        [RequirePermission("/management/school-info", PermissionAction.Delete)]
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {

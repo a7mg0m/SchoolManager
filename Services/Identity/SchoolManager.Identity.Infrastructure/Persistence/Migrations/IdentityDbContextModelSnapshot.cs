@@ -380,6 +380,14 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = new Guid("6d9f1c00-0000-4000-8000-000000006003"),
+                            IsActive = true,
+                            Order = 3,
+                            ParentId = new Guid("6d9f1c00-0000-4000-8000-000000000004"),
+                            Route = "/notification/feedback"
+                        },
+                        new
+                        {
                             Id = new Guid("6d9f1c00-0000-4000-8000-000000000005"),
                             Icon = "pe-7s-note2",
                             IsActive = true,
@@ -1132,6 +1140,12 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                                 },
                                 new
                                 {
+                                    MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000006003"),
+                                    CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                                    CreatedOn = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                                },
+                                new
+                                {
                                     MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000000005"),
                                     CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                                     CreatedOn = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
@@ -1468,6 +1482,12 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                                     MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000006002"),
                                     Arabic = "فعاليات المدرسة",
                                     English = "School Events"
+                                },
+                                new
+                                {
+                                    MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000006003"),
+                                    Arabic = "الشكاوى والمقترحات",
+                                    English = "Complaints & Suggestions"
                                 },
                                 new
                                 {

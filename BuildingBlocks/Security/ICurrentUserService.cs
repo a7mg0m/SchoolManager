@@ -29,5 +29,14 @@ namespace BuildingBlocks
 
         /// <summary>Bus id of the logged-in bus driver, or null when the user is not a driver.</summary>
         Guid? BusId { get; }
+
+        /// <summary>Role id of the logged-in user, or null when the token has none (issued before roles were added to it).</summary>
+        Guid? RoleId { get; }
+
+        /// <summary>
+        /// True only for school staff (dashboard users): the token names a role, the role is not Teacher / Student /
+        /// Parent / Driver, and the user is not linked to a parent, teacher or bus. Without a role the answer is no.
+        /// </summary>
+        bool IsStaff { get; }
     }
 }

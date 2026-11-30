@@ -21,6 +21,7 @@ namespace SchoolManager.Notification.Infrastructure
             services.AddScoped<ISchoolEventRepository, SchoolEventRepository>();
             services.AddScoped<IEventTargetRepository, EventTargetRepository>();
             services.AddScoped<IEventAttendanceRepository, EventAttendanceRepository>();
+            services.AddScoped<IFeedbackRepository, FeedbackRepository>();
             services.AddScoped<IChatRoomRepository, ChatRoomRepository>();
             services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
             services.AddScoped<IMessageStatusRepository, MessageStatusRepository>();

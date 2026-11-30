@@ -20,8 +20,13 @@ namespace SchoolManager.Management.Application
 
 		private readonly ICurrentUserService _currentUser;
 
-		public UpdateParentCommandHandler(ICurrentUserService currentUser, IParentRepository repository, IStudentRepository studentRepository, IGradeRepository gradeRepository, IUnitOfWork unitOfWork, IIntegrationEventOutbox outbox)
+		private readonly IFamilyDocumentRepository _documents;
+		private readonly IPrivateFileStorage _files;
+
+		public UpdateParentCommandHandler(ICurrentUserService currentUser, IParentRepository repository, IStudentRepository studentRepository, IGradeRepository gradeRepository, IUnitOfWork unitOfWork, IIntegrationEventOutbox outbox, IFamilyDocumentRepository documents, IPrivateFileStorage files)
 		{
+			_documents = documents;
+			_files = files;
 			_currentUser = currentUser;
 			_gradeRepository = gradeRepository;
 			_studentRepository = studentRepository;
@@ -58,7 +63,9 @@ namespace SchoolManager.Management.Application
             if (existingIds.Count > 0)
                 throw new DuplicateNationalIdException(existingIds);
 
-            foreach (var removed in entity.Students.Where(s => !incomingIds.Contains(s.Id)).ToList())
+            var removedStudents = entity.Students.Where(s => !incomingIds.Contains(s.Id)).ToList();
+            var documentFiles = await _documents.RemoveAsync(removedStudents.Select(s => s.Id).ToList(), cancellationToken);
+            foreach (var removed in removedStudents)
             {
                 entity.Students.Remove(removed);
                 _studentRepository.Remove(removed);
@@ -82,7 +89,7 @@ namespace SchoolManager.Management.Application
                         s.SectionId,
                         s.AcademicYearId,
                         NewAudit());
-                    existing.SetLocation(s.Latitude, s.Longitude);
+                    // The home location is not changed here: parents set it in their app (my-children/{studentId}/location)
                 }
                 else
                 {
@@ -109,6 +116,7 @@ namespace SchoolManager.Management.Application
 				ParentEventFactory.From(entity, ParentChangeType.Updated, _currentUser.UserId, passwordHash));
 
 			await _unitOfWork.SaveChangesAsync();
+			_files.DeleteFiles(documentFiles);
 
 			return true;
 		}

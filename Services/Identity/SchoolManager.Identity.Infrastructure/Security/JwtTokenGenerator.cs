@@ -25,7 +25,8 @@ namespace SchoolManager.Identity.Infrastructure
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.UniqueName, user.LoginName),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim(AppClaimTypes.RoleId, user.RoleId.ToString())
             };
 
             // Who the user is in the school (read by ICurrentUserService in every service)

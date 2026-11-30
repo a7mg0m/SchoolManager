@@ -8,6 +8,8 @@ import '../../core/theme/app_theme.dart';
 import '../attendance/attendance_screen.dart' show dayStatusColor, lessonStatusColor, lessonStatusIcon;
 import '../attendance/attendance_service.dart';
 import '../children/children_service.dart';
+import '../documents/child_photo.dart';
+import '../documents/documents_screen.dart';
 import '../evaluation/evaluation_screens.dart' show EvaluationApi;
 import '../evaluation/evaluation_service.dart';
 import '../exams/exams_screen.dart';
@@ -290,6 +292,14 @@ class _StudentActivityScreenState extends State<StudentActivityScreen> with Relo
         ),
         actions: [
           IconButton(
+            key: const ValueKey('activity-documents'),
+            tooltip: tr('المستندات', 'Documents'),
+            icon: const Icon(Icons.folder_shared_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => DocumentsScreen(child: widget.child, onSessionExpired: widget.onSessionExpired),
+            )),
+          ),
+          IconButton(
             key: const ValueKey('activity-change-year'),
             tooltip: tr('السنة الدراسية', 'Academic year'),
             icon: const Icon(Icons.date_range_rounded),
@@ -346,7 +356,11 @@ class _StudentActivityScreenState extends State<StudentActivityScreen> with Relo
           CircleAvatar(
             radius: 32,
             backgroundColor: Colors.white,
-            child: Text(initial, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: colors.last)),
+            child: ChildPhoto(
+              childId: child.id,
+              size: 64,
+              fallback: Text(initial, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: colors.last)),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

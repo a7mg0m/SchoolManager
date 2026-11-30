@@ -14,6 +14,7 @@ namespace SchoolManager.Notification.Infrastructure
         public DbSet<SchoolEvent> SchoolEvents => Set<SchoolEvent>();
         public DbSet<EventTarget> EventTargets => Set<EventTarget>();
         public DbSet<EventAttendance> EventAttendances => Set<EventAttendance>();
+        public DbSet<Feedback> Feedbacks => Set<Feedback>();
 
         public DbSet<ChatRoom> ChatRooms => Set<ChatRoom>();
         public DbSet<ChatParticipant> ChatParticipants => Set<ChatParticipant>();

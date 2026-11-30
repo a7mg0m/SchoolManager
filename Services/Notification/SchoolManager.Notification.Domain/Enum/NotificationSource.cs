@@ -22,6 +22,9 @@ namespace SchoolManager.Notification.Domain
         FeePayment = 5,
 
         /// <summary>The system, when a parent asked a teacher for an evaluation (Attendance; not listed in the admin page)</summary>
-        EvaluationRequest = 6
+        EvaluationRequest = 6,
+
+        /// <summary>The school's reply to a complaint / suggestion (admin; not listed in the admin notifications page)</summary>
+        Feedback = 7
     }
 }

@@ -1,0 +1,49 @@
+// Complaints & suggestions: number cards (some filter by status), rows, the message in the dialog
+.feedback-page {
+  .stat {
+    display: block;
+    height: 100%;
+    padding: 0.8rem 1rem;
+    border-radius: 12px;
+    text-align: start;
+    font-size: 0.85rem;
+    color: var(--sg-muted, #6c757d);
+    background: var(--sg-surface, #fff);
+    border: 1px solid var(--sg-line, #dee2e6);
+    border-top: 4px solid #94a3b8;
+
+    span {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--sg-ink, #13261f);
+    }
+
+    &.complaint { border-top-color: #ef4444; }
+    &.suggestion { border-top-color: #0ea5e9; }
+    &.new { border-top-color: #f59e0b; }
+    &.progress-card { border-top-color: #2563eb; }
+    &.done { border-top-color: #16a34a; }
+    &.active { box-shadow: 0 0 0 2px #2563eb inset; }
+  }
+
+  tr.pick {
+    cursor: pointer;
+  }
+
+  tr.unread td:first-child {
+    box-shadow: inset 3px 0 0 #f59e0b;
+  }
+
+  .subject {
+    max-width: 360px;
+  }
+}
+
+.message {
+  white-space: pre-wrap;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: var(--sg-surface-2, #f6f8fa);
+  border: 1px solid var(--sg-line, #dee2e6);
+}

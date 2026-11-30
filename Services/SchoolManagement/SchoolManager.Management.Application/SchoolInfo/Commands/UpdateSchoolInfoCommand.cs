@@ -11,6 +11,7 @@ namespace SchoolManager.Management.Application
         string? Email,
         byte[]? Logo,
         double? Latitude = null,
-        double? Longitude = null
+        double? Longitude = null,
+        SchoolCardDetailsDto? CardDetails = null
     ) : ICommand<bool>;
 }

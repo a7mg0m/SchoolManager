@@ -45,7 +45,8 @@
       "noMatches": "No rows match your search.",
       "first": "First page",
       "last": "Last page"
-    }
+    },
+    "refresh": "Refresh"
   },
   "header": {
     "dashboard": "Dashboard",
@@ -666,6 +667,18 @@
       "openInMaps": "Open in Google Maps",
       "notSupported": "This browser cannot detect the location.",
       "denied": "Could not get your location. Allow location access in the browser, or pick it on the map."
+    },
+    "card": {
+      "title": "Health insurance card",
+      "hint": "Printed on the back of every student's insurance card. Only staff can see these.",
+      "governorate": "Governorate",
+      "specialistClinic": "Specialist clinic",
+      "hospital": "Hospital",
+      "principalName": "School principal",
+      "insuranceBranchManager": "Insurance branch manager",
+      "tooLong": "Up to {{max}} characters.",
+      "loadFailed": "These details could not be loaded. You can still save the rest; these will not change.",
+      "retry": "Try again"
     }
   },
   "forms": {
@@ -2397,5 +2410,114 @@
       "NoStudents": "Select at least one student.",
       "SectionNotOfGrade": "The section is not an active section of this grade."
     }
+  },
+  "feedback": {
+    "title": "Complaints & suggestions",
+    "subtitle": "Sent from the parent, teacher and driver apps. Open one to read it, reply and set its status.",
+    "all": "All",
+    "done": "Resolved / closed",
+    "type": "Type",
+    "status": "Status",
+    "sender": "Sender",
+    "subject": "Subject",
+    "date": "Date",
+    "student": "Student",
+    "reply": "Reply",
+    "replied": "Replied",
+    "empty": "No complaints or suggestions.",
+    "searchPlaceholder": "Subject, message, name…",
+    "replyLabel": "The school's reply",
+    "replyPlaceholder": "Write the reply the sender will see in the app…",
+    "replyHint": "A new or changed reply is sent to the sender as a notification in their app.",
+    "lastReply": "Last reply",
+    "saved": "Saved.",
+    "repliedNotified": "Reply saved and sent to the sender.",
+    "deleted": "Deleted.",
+    "confirmDelete": "Delete this one? This cannot be undone.",
+    "loadFailed": "The list could not be loaded.",
+    "saveFailed": "Saving failed.",
+    "types": {
+      "complaint": "Complaint",
+      "suggestion": "Suggestion"
+    },
+    "statuses": {
+      "new": "New",
+      "inProgress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "senders": {
+      "parent": "Parent",
+      "teacher": "Teacher",
+      "driver": "Driver"
+    }
+  },
+  "familyDocuments": {
+    "title": "Documents",
+    "parentNationalId": "Parent national ID",
+    "birthCertificate": "Birth certificate",
+    "personalImage": "Personal image",
+    "hint": "Pictures (JPG, PNG, WEBP) up to 10 MB; the ID and birth certificate can also be a PDF. For a saved parent or student a file is uploaded as soon as you choose it; for a new one, when you save.",
+    "notUploaded": "Not uploaded yet",
+    "uploadedOn": "Uploaded on",
+    "waiting": "Will be uploaded when you save",
+    "choose": "Choose file",
+    "replace": "Replace",
+    "remove": "Remove",
+    "view": "View",
+    "retry": "Try again",
+    "backToParents": "Back to parents",
+    "confirmRemove": "Remove this document? Its file is deleted and cannot be restored.",
+    "savedWithoutFiles": "The data was saved, but these files were not uploaded:",
+    "errors": {
+      "failed": "Something went wrong. Please try again.",
+      "forbidden": "Only school staff can use the documents. If you are staff, sign out and sign in again.",
+      "imageOnly": "Choose a picture (JPG, PNG or WEBP).",
+      "FileTypeNotAllowed": "This file type is not allowed for this document.",
+      "FileTooLarge": "The file is larger than 10 MB.",
+      "FileRequired": "The file is empty.",
+      "OwnerNotFound": "This person no longer exists.",
+      "TitleRequired": "Write the certificate name.",
+      "TitleTooLong": "The certificate name is too long."
+    }
+  },
+  "teacherDocuments": {
+    "title": "National ID and certificates",
+    "nationalId": "National ID",
+    "certificates": "Certificates",
+    "noCertificates": "No certificates yet.",
+    "certificateName": "Certificate name",
+    "certificatePlaceholder": "e.g. Bachelor of Education",
+    "addCertificate": "Choose file and add",
+    "backToTeachers": "Back to teachers",
+    "hint": "Pictures (JPG, PNG, WEBP) or PDF, up to 10 MB each. Write the certificate name, then choose its file. For a saved teacher it is uploaded straight away; for a new one, when you save. The teacher can see these in the app but not change them."
+  },
+  "studentInsurance": {
+    "title": "Health insurance",
+    "number": "Insurance number",
+    "years": "Covered academic years",
+    "numberHint": "Write it exactly as on the card, with its zeros and separators. It is not the national ID.",
+    "empty": "No insurance data yet.",
+    "noYearsAvailable": "There are no academic years to choose from.",
+    "photo": "Personal image",
+    "noPhoto": "No personal image",
+    "photoNotLoaded": "The photo was not loaded",
+    "photoHint": "The card uses the student's personal image from their documents.",
+    "print": "Print card",
+    "retry": "Try again",
+    "saved": "The insurance data was saved.",
+    "errors": {
+      "failed": "Something went wrong. Please try again.",
+      "forbidden": "You do not have permission for this. If your permissions changed, sign out and sign in again.",
+      "permissionsUnavailable": "Your permissions could not be checked. Please try again shortly.",
+      "printFailed": "The card was not printed because some of its data or the photo could not be loaded. Please try again.",
+      "StudentNotFound": "This student no longer exists.",
+      "InsuranceNumberExists": "Another student already has this insurance number.",
+      "InsuranceNumberTooLong": "The insurance number can be up to 50 characters.",
+      "DuplicateAcademicYear": "An academic year was chosen more than once.",
+      "AcademicYearNotFound": "One of the academic years no longer exists. Refresh the page.",
+      "SaveConflict": "Someone else changed this at the same time. Please try again."
+    },
+    "changePhoto": "Change on the parent's page"
   }
 }

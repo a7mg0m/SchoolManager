@@ -112,6 +112,27 @@
                 <div class="invalid-feedback">{{ 'parents.maxLength' | translate: { max: 500 } }}</div>
               }
             </div>
+
+            <!-- National ID document -->
+            <div class="col-12">
+              @if (documentsErrorKey(); as key) {
+                <div class="alert alert-warning d-flex flex-wrap gap-2 justify-content-between align-items-center py-2 mb-0">
+                  <span>{{ 'familyDocuments.title' | translate }}: {{ key | translate }}</span>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadDocuments()">{{ 'familyDocuments.retry' | translate }}</button>
+                </div>
+              }
+            </div>
+            @if (documentsReady()) {
+              <div class="col-md-6 mb-2">
+                <app-document-slot [type]="docTypes.ParentNationalId" [ownerId]="parentId" [disabled]="isSaving()"
+                                   [document]="documentOf(parentId, docTypes.ParentNationalId)"
+                                   (documentChange)="setDocument(parentId, docTypes.ParentNationalId, $event)"
+                                   (pendingChange)="setChosenFile(form, docTypes.ParentNationalId, $event)" />
+              </div>
+              <div class="col-12">
+                <div class="form-text">{{ 'familyDocuments.hint' | translate }}</div>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -427,6 +448,23 @@
                         <div class="form-text">{{ 'parents.noSectionsForGrade' | translate }}</div>
                       }
                     </div>
+
+                    <!-- Documents -->
+                    @if (documentsReady()) {
+                      @let studentId = studentCtrl.get('id')?.value;
+                      <div class="col-md-6 mb-3">
+                        <app-document-slot [type]="docTypes.PersonalImage" [imageOnly]="true" [ownerId]="studentId" [disabled]="isSaving()"
+                                           [document]="documentOf(studentId, docTypes.PersonalImage)"
+                                           (documentChange)="setDocument(studentId, docTypes.PersonalImage, $event)"
+                                           (pendingChange)="setChosenFile(studentCtrl, docTypes.PersonalImage, $event)" />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <app-document-slot [type]="docTypes.BirthCertificate" [ownerId]="studentId" [disabled]="isSaving()"
+                                           [document]="documentOf(studentId, docTypes.BirthCertificate)"
+                                           (documentChange)="setDocument(studentId, docTypes.BirthCertificate, $event)"
+                                           (pendingChange)="setChosenFile(studentCtrl, docTypes.BirthCertificate, $event)" />
+                      </div>
+                    }
                   </div>
                 </div>
               </div>
@@ -441,8 +479,24 @@
         </div>
       </div>
 
+      <!-- Saved, but some files could not be uploaded -->
+      @if (uploadFailures().length > 0) {
+        <div class="alert alert-warning" role="alert">
+          <strong>{{ 'familyDocuments.savedWithoutFiles' | translate }}</strong>
+          <ul class="mb-2">
+            @for (failure of uploadFailures(); track $index) {
+              <li>{{ failure }}</li>
+            }
+          </ul>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-primary" (click)="uploadWaitingFiles()">{{ 'familyDocuments.retry' | translate }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="onCancel()">{{ 'familyDocuments.backToParents' | translate }}</button>
+          </div>
+        </div>
+      }
+
       <!-- Form Actions -->
-      <div class="d-flex flex-wrap gap-2 mb-4">
+      <div class="d-flex flex-wrap gap-2 mb-4" [class.d-none]="uploadFailures().length > 0">
         <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
           @if (isSaving()) {
             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>

@@ -39,6 +39,21 @@ namespace BuildingBlocks
 
         public Guid? BusId => FindGuidClaim(AppClaimTypes.BusId);
 
+        public Guid? RoleId => FindGuidClaim(AppClaimTypes.RoleId);
+
+        /// <summary>Teacher, Student, Parent, Driver (same ids as RoleIds in the Identity service)</summary>
+        private static readonly HashSet<Guid> AppRoles = new()
+        {
+            new("00000000-0000-0000-0000-000000000003"),
+            new("00000000-0000-0000-0000-000000000004"),
+            new("00000000-0000-0000-0000-000000000005"),
+            new("00000000-0000-0000-0000-000000000006")
+        };
+
+        public bool IsStaff =>
+            RoleId is Guid role && !AppRoles.Contains(role)
+            && ParentId is null && TeacherId is null && BusId is null;
+
         /// <summary>Id from a custom claim, only for an authenticated user; null when missing or not a Guid.</summary>
         private Guid? FindGuidClaim(string type) =>
             IsAuthenticated && Guid.TryParse(FindClaim(type), out var id) && id != Guid.Empty

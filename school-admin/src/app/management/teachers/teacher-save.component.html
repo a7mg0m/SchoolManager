@@ -275,6 +275,9 @@
           </div>
           <small class="text-muted d-block mb-3">{{ 'teachers.jobInfoHint' | translate }}</small>
 
+          <!-- National ID and certificates (the teacher sees them in the teacher app) -->
+          <app-teacher-documents [teacherId]="teacherId" [disabled]="isSaving()" (finished)="backSoon()" (leave)="onCancel()" />
+
           <!-- Is Active -->
           <div class="mb-3">
             <label for="isActive" class="form-label">{{ 'common.status' | translate }}</label>

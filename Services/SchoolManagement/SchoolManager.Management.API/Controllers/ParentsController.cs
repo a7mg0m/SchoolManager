@@ -37,6 +37,7 @@ namespace SchoolManager.Management.API.Controllers
 			return Ok(new ApiResponse { data = result });
 		}
 
+		[StaffOnly]
 		[HttpGet("get-all")]
 		public async Task<ActionResult<List<ParentDto>>> GetAll(CancellationToken cancellationToken)
 		{
@@ -44,6 +45,7 @@ namespace SchoolManager.Management.API.Controllers
 			return Ok(new ApiResponse { data = result });
 		}
 
+		[StaffOnly]
 		[HttpGet("get/{id}")]
 		public async Task<ActionResult<ParentDto>> GetById(Guid id, CancellationToken cancellationToken)
 		{
@@ -54,6 +56,7 @@ namespace SchoolManager.Management.API.Controllers
 			return Ok(new ApiResponse { data = result });
 		}
 
+		[StaffOnly]
 		[HttpPost("create")]
 		public async Task<ActionResult<Guid>> Create([FromBody] CreateParentDto dto, CancellationToken cancellationToken)
 		{
@@ -75,6 +78,7 @@ namespace SchoolManager.Management.API.Controllers
 			return CreatedAtAction(nameof(GetById), new { id }, new ApiResponse { InsertedId = id.ToString() });
 		}
 
+		[StaffOnly]
 		[HttpPut("update")]
 		public async Task<IActionResult> Update([FromBody] UpdateParentDto dto, CancellationToken cancellationToken)
 		{
@@ -98,6 +102,7 @@ namespace SchoolManager.Management.API.Controllers
 
 			return Ok(new ApiResponse { message = "Updated Successfully" });
 		}
+		[StaffOnly]
 		[HttpDelete("delete/{id}")]
 		public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
 		{
@@ -113,6 +118,7 @@ namespace SchoolManager.Management.API.Controllers
 		/// Re-sends all parents to the Identity service, creating missing logins
 		/// (e.g. for parents added before the Kafka sync existed). Safe to call more than once.
 		/// </summary>
+		[StaffOnly]
 		[HttpPost("sync-accounts")]
 		public async Task<IActionResult> SyncAccounts(CancellationToken cancellationToken)
 		{

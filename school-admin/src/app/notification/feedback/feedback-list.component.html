@@ -1,0 +1,191 @@
+<div class="container-fluid feedback-page">
+  <div class="row mb-4 align-items-center">
+    <div class="col">
+      <h2 class="mb-1">{{ 'feedback.title' | translate }}</h2>
+      <p class="text-muted mb-0">{{ 'feedback.subtitle' | translate }}</p>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-secondary" (click)="load()" [disabled]="isLoading()">
+        <i class="pe-7s-refresh-2"></i> {{ 'common.refresh' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      {{ successMessage() }}
+      <button type="button" class="btn-close" (click)="successMessage.set(null)"></button>
+    </div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <strong>{{ 'common.error' | translate }}:</strong> {{ errorMessage() }}
+      <button type="button" class="btn-close" (click)="errorMessage.set(null)"></button>
+    </div>
+  }
+
+  <!-- Numbers (click: filter by status) -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-2">
+      <button type="button" class="stat w-100" [class.active]="statusFilter() === null" (click)="toggleStatus(null)">
+        <span>{{ counts().total }}</span>{{ 'feedback.all' | translate }}
+      </button>
+    </div>
+    <div class="col-6 col-lg-2">
+      <div class="stat complaint"><span>{{ counts().complaints }}</span>{{ 'feedback.types.complaint' | translate }}</div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <div class="stat suggestion"><span>{{ counts().suggestions }}</span>{{ 'feedback.types.suggestion' | translate }}</div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <button type="button" class="stat new w-100" [class.active]="statusFilter() === 1" (click)="toggleStatus(1)">
+        <span>{{ counts().new }}</span>{{ 'feedback.statuses.new' | translate }}
+      </button>
+    </div>
+    <div class="col-6 col-lg-2">
+      <button type="button" class="stat progress-card w-100" [class.active]="statusFilter() === 2" (click)="toggleStatus(2)">
+        <span>{{ counts().inProgress }}</span>{{ 'feedback.statuses.inProgress' | translate }}
+      </button>
+    </div>
+    <div class="col-6 col-lg-2">
+      <button type="button" class="stat done w-100" [class.active]="statusFilter() === 3" (click)="toggleStatus(3)">
+        <span>{{ counts().resolved }}</span>{{ 'feedback.done' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label" for="fbType">{{ 'feedback.type' | translate }}</label>
+          <select id="fbType" class="form-select" (change)="typeFilter.set(toNumber($any($event.target).value))">
+            <option value="">{{ 'feedback.all' | translate }}</option>
+            @for (t of types; track t.value) { <option [value]="t.value">{{ t.key | translate }}</option> }
+          </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label" for="fbStatus">{{ 'feedback.status' | translate }}</label>
+          <select id="fbStatus" class="form-select" (change)="statusFilter.set(toNumber($any($event.target).value))">
+            <option value="" [selected]="statusFilter() === null">{{ 'feedback.all' | translate }}</option>
+            @for (s of statuses; track s.value) {
+              <option [value]="s.value" [selected]="statusFilter() === s.value">{{ s.key | translate }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label" for="fbSender">{{ 'feedback.sender' | translate }}</label>
+          <select id="fbSender" class="form-select" (change)="senderFilter.set(toNumber($any($event.target).value))">
+            <option value="">{{ 'feedback.all' | translate }}</option>
+            @for (s of senders; track s.value) { <option [value]="s.value">{{ s.key | translate }}</option> }
+          </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label" for="fbSearch">{{ 'common.search' | translate }}</label>
+          <input id="fbSearch" type="search" class="form-control" [value]="search()" (input)="search.set($any($event.target).value)"
+                 [placeholder]="'feedback.searchPlaceholder' | translate">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="text-center py-5"><div class="spinner-border" role="status"></div></div>
+  } @else {
+    <div class="card">
+      <div class="table-responsive">
+        <table appDataTable #dt="appDataTable" [dtRows]="filtered()" [dtSearch]="false" [dtPageSize]="10"
+               class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>{{ 'feedback.date' | translate }}</th>
+              <th>{{ 'feedback.type' | translate }}</th>
+              <th>{{ 'feedback.sender' | translate }}</th>
+              <th>{{ 'feedback.subject' | translate }}</th>
+              <th>{{ 'feedback.status' | translate }}</th>
+              <th class="text-end">{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of dt.view(); track f.id) {
+              <tr class="pick" [class.unread]="f.status === 1" (click)="open(f, replyModal)">
+                <td class="text-nowrap text-muted small">{{ f.createdOn | date: 'yyyy-MM-dd HH:mm' }}</td>
+                <td><span class="badge" [class]="'badge ' + typeOf(f.type).badge">{{ typeOf(f.type).key | translate }}</span></td>
+                <td>
+                  <div class="fw-semibold">{{ f.senderName || '—' }}</div>
+                  <small class="text-muted">
+                    <i [class]="senderOf(f.senderType).icon"></i> {{ senderOf(f.senderType).key | translate }}
+                    @if (f.studentName) { · {{ f.studentName }} }
+                  </small>
+                </td>
+                <td>
+                  <div class="fw-semibold text-truncate subject">{{ f.subject }}</div>
+                  <small class="text-muted text-truncate d-block subject">{{ f.message }}</small>
+                </td>
+                <td>
+                  <span class="badge" [class]="'badge ' + statusOf(f.status).badge">{{ statusOf(f.status).key | translate }}</span>
+                  @if (f.reply) { <i class="pe-7s-check text-success ms-1" [title]="'feedback.replied' | translate"></i> }
+                </td>
+                <td class="text-end text-nowrap" (click)="$event.stopPropagation()">
+                  <button class="btn btn-sm btn-outline-primary" (click)="open(f, replyModal)">
+                    <i class="pe-7s-comment"></i> {{ 'feedback.reply' | translate }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center text-muted py-5">{{ 'feedback.empty' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Read / reply -->
+<ng-template #replyModal let-modal>
+  @if (selected(); as f) {
+    <div class="modal-header">
+      <h5 class="modal-title">
+        <span class="badge me-2" [class]="'badge me-2 ' + typeOf(f.type).badge">{{ typeOf(f.type).key | translate }}</span>{{ f.subject }}
+      </h5>
+      <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+    </div>
+    <div class="modal-body">
+      <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+        <span><i [class]="senderOf(f.senderType).icon"></i> {{ senderOf(f.senderType).key | translate }}: <strong>{{ f.senderName || '—' }}</strong></span>
+        @if (f.studentName) { <span>{{ 'feedback.student' | translate }}: <strong>{{ f.studentName }}</strong></span> }
+        <span>{{ f.createdOn | date: 'yyyy-MM-dd HH:mm' }}</span>
+      </div>
+      <div class="message mb-4">{{ f.message }}</div>
+
+      <label class="form-label fw-semibold" for="fbReply">{{ 'feedback.replyLabel' | translate }}</label>
+      <textarea id="fbReply" class="form-control mb-1" rows="4" maxlength="2000" [value]="replyText()"
+                (input)="replyText.set($any($event.target).value)" [placeholder]="'feedback.replyPlaceholder' | translate"></textarea>
+      <small class="text-muted d-block mb-3">{{ 'feedback.replyHint' | translate }}</small>
+      @if (f.repliedAt) {
+        <small class="text-muted d-block mb-3">{{ 'feedback.lastReply' | translate }}: {{ f.repliedAt | date: 'yyyy-MM-dd HH:mm' }}</small>
+      }
+
+      <label class="form-label fw-semibold" for="fbNewStatus">{{ 'feedback.status' | translate }}</label>
+      <select id="fbNewStatus" class="form-select" (change)="replyStatus.set($any(+$any($event.target).value))">
+        @for (s of statuses; track s.value) {
+          <option [value]="s.value" [selected]="replyStatus() === s.value">{{ s.key | translate }}</option>
+        }
+      </select>
+    </div>
+    <div class="modal-footer justify-content-between">
+      <button type="button" class="btn btn-outline-danger" *appCan="'delete'" (click)="remove(f)">
+        <i class="pe-7s-trash"></i> {{ 'common.delete' | translate }}
+      </button>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-light" (click)="modal.dismiss()">{{ 'common.cancel' | translate }}</button>
+        <button type="button" class="btn btn-primary" *appCan="'edit'" [disabled]="isSaving()" (click)="save()">
+          @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+          {{ 'common.save' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</ng-template>

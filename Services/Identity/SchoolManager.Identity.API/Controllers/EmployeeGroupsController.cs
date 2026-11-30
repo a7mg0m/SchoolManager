@@ -7,6 +7,7 @@ using SchoolManager.Identity.Application;
 
 namespace SchoolManager.Identity.API.Controllers
 {
+    [StaffOnly]
     [ApiController]
     [Route("api/employee-group")]
     public class EmployeeGroupsController : ControllerBase

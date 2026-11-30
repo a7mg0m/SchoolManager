@@ -18,6 +18,18 @@ export interface SchoolInfo {
 }
 
 /**
+ * School details printed on the students' health insurance cards
+ * (GET /api/school-info/card-details: staff only, not part of SchoolInfo)
+ */
+export interface SchoolCardDetails {
+  governorate: string | null;
+  specialistClinic: string | null;
+  hospital: string | null;
+  principalName: string | null;
+  insuranceBranchManager: string | null;
+}
+
+/**
  * A file of the school album (backend SchoolAlbumItemDto).
  * url is a path on the server, e.g. "/upload/school-album/3f2a….jpg" (served through the gateway).
  */
@@ -46,6 +58,7 @@ export interface CreateSchoolInfoRequest {
   /** School location on the map (WGS84 degrees); both set or both null */
   latitude?: number | null;
   longitude?: number | null;
+  cardDetails?: SchoolCardDetails;
 }
 
 /**
@@ -62,6 +75,8 @@ export interface UpdateSchoolInfoRequest {
   /** School location on the map (WGS84 degrees); both set or both null */
   latitude?: number | null;
   longitude?: number | null;
+  /** Replaces all five values; left out: the saved ones are kept */
+  cardDetails?: SchoolCardDetails;
 }
 
 /**

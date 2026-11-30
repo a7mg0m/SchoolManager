@@ -11,6 +11,8 @@ import { PageTitleComponent } from './Layout/Components/page-title/page-title.co
 import { LanguageSwitcherComponent } from './Layout/Components/header/elements/language-switcher/language-switcher.component';
 import { AcademicContextNoteComponent } from './Layout/Components/academic-context-note/academic-context-note.component';
 
+import { DocumentSlotComponent } from './Layout/Components/document-slot/document-slot.component';
+
 // Permission directives (*appCan / [appCanDisable])
 import { CanDirective, CanDisableDirective } from './core/directives/can.directive';
 // Search + rows per page + paging for any table (<table appDataTable>)
@@ -23,7 +25,8 @@ import { DataTableDirective } from './core/directives/data-table.directive';
     AcademicContextNoteComponent,
     CanDirective,
     CanDisableDirective,
-    DataTableDirective
+    DataTableDirective,
+    DocumentSlotComponent
   ],
   imports: [
     CommonModule,
@@ -41,6 +44,7 @@ import { DataTableDirective } from './core/directives/data-table.directive';
     CanDirective,
     CanDisableDirective,
     DataTableDirective,
+    DocumentSlotComponent,
     // Re-export commonly used modules for convenience
     CommonModule,
     FormsModule,

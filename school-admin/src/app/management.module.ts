@@ -13,6 +13,7 @@ import { SectionListComponent } from './management/sections/section-list.compone
 import { SectionSaveComponent } from './management/sections/section-save.component';
 import { TeacherListComponent } from './management/teachers/teacher-list.component';
 import { TeacherSaveComponent } from './management/teachers/teacher-save.component';
+import { TeacherDocumentsComponent } from './management/teachers/teacher-documents.component';
 import { SubjectListComponent } from './management/subjects/subject-list.component';
 import { SubjectSaveComponent } from './management/subjects/subject-save.component';
 import { ParentListComponent } from './management/parents/parent-list.component';
@@ -24,6 +25,8 @@ import { SectionAssignmentComponent } from './management/section-assignment/sect
 import { StudentProfileComponent } from './management/students/student-profile.component';
 import { StudentWeekComponent } from './management/students/student-week.component';
 import { StudentExamsComponent } from './management/students/student-exams.component';
+import { StudentInsuranceComponent } from './management/students/student-insurance.component';
+import { InsuranceCardComponent } from './management/students/insurance-card.component';
 
 @NgModule({
   declarations: [
@@ -37,6 +40,7 @@ import { StudentExamsComponent } from './management/students/student-exams.compo
     SectionListComponent,
     SectionSaveComponent,
     TeacherListComponent,
+    TeacherDocumentsComponent,
     TeacherSaveComponent,
     SubjectListComponent,
     SubjectSaveComponent,
@@ -48,7 +52,9 @@ import { StudentExamsComponent } from './management/students/student-exams.compo
     SectionAssignmentComponent,
     StudentProfileComponent,
     StudentWeekComponent,
-    StudentExamsComponent
+    StudentExamsComponent,
+    StudentInsuranceComponent,
+    InsuranceCardComponent
   ],
   imports: [
     SharedModule

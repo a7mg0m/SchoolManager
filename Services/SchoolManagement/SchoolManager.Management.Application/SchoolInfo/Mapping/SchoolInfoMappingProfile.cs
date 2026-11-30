@@ -15,7 +15,8 @@ namespace SchoolManager.Management.Application
                     src.Email,
                     src.Logo,
                     src.Latitude,
-                    src.Longitude));
+                    src.Longitude,
+                    src.CardDetails));
 
             CreateMap<UpdateSchoolInfoDto, UpdateSchoolInfoCommand>()
                 .ConstructUsing(src => new UpdateSchoolInfoCommand(
@@ -27,7 +28,10 @@ namespace SchoolManager.Management.Application
                     src.Email,
                     src.Logo,
                     src.Latitude,
-                    src.Longitude));
+                    src.Longitude,
+                    src.CardDetails));
+
+            CreateMap<Domain.SchoolInfo, SchoolCardDetailsDto>();
 
             CreateMap<Domain.SchoolInfo, SchoolInfoDto>()
                 .ForMember(d => d.NameAr, o => o.MapFrom(s => s.Name.Arabic))

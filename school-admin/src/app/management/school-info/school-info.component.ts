@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MapPoint } from './school-location-map.component';
 import { SchoolInfoService } from '../../core/services/school-info.service';
-import { SchoolInfo, SchoolAlbumItem, CreateSchoolInfoRequest, UpdateSchoolInfoRequest } from '../../core/models/school-info.model';
+import { SchoolInfo, SchoolAlbumItem, SchoolCardDetails, CreateSchoolInfoRequest, UpdateSchoolInfoRequest } from '../../core/models/school-info.model';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -29,6 +29,18 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
   isLocating = signal(false);
   /** Translation key */
   locationError = signal<string | null>(null);
+
+  /** Printed on the students' insurance cards (lengths as on the server) */
+  readonly cardFields: { name: keyof SchoolCardDetails; max: number }[] = [
+    { name: 'governorate', max: 100 },
+    { name: 'specialistClinic', max: 200 },
+    { name: 'hospital', max: 200 },
+    { name: 'principalName', max: 200 },
+    { name: 'insuranceBranchManager', max: 200 }
+  ];
+  /** The saved card details could not be loaded: they can't be edited, and saving does not change them */
+  cardDetailsFailed = signal(false);
+  private savedCardDetails: SchoolCardDetails | null = null;
 
   private readonly maxLogoSizeBytes = 1024 * 1024; // 1 MB
 
@@ -62,14 +74,61 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
       address: ['', Validators.maxLength(300)],
       logo: [null],
       latitude: [null as number | null, [Validators.min(-90), Validators.max(90)]],
-      longitude: [null as number | null, [Validators.min(-180), Validators.max(180)]]
+      longitude: [null as number | null, [Validators.min(-180), Validators.max(180)]],
+      // Disabled until the saved values are known. A disabled group is not in form.value, so it is not sent
+      // and the server keeps the saved values.
+      cardDetails: this.formBuilder.group(
+        Object.fromEntries(this.cardFields.map(f => [f.name, ['', Validators.maxLength(f.max)]]))
+      )
     }, { validators: SchoolInfoComponent.locationComplete });
+
+    this.form.get('cardDetails')!.disable();
 
     // The map follows what is typed in the coordinate fields
     this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(v => {
       this.mapLatitude.set(SchoolInfoComponent.toNumber(v.latitude));
       this.mapLongitude.set(SchoolInfoComponent.toNumber(v.longitude));
     });
+  }
+
+  // ----- Insurance card details -----
+
+  loadCardDetails(): void {
+    this.cardDetailsFailed.set(false);
+    this.schoolInfoService.getCardDetails()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          if (response.status === 200) {
+            this.setCardDetails(response.data);
+          } else {
+            this.cardDetailsFailed.set(true);
+          }
+        },
+        error: () => this.cardDetailsFailed.set(true)
+      });
+  }
+
+  /** The saved values are known: show them and allow editing */
+  private setCardDetails(details: SchoolCardDetails | null): void {
+    this.savedCardDetails = details;
+    this.form.get('cardDetails')!.enable();
+    this.resetCardDetails();
+  }
+
+  private resetCardDetails(): void {
+    const saved = this.savedCardDetails;
+    this.form.get('cardDetails')!.reset(
+      Object.fromEntries(this.cardFields.map(f => [f.name, saved?.[f.name] ?? '']))
+    );
+  }
+
+  /** What to send; undefined (left out, the server keeps its values) while the saved values are not known */
+  private cardDetailsToSend(): SchoolCardDetails | undefined {
+    const value = this.form.value.cardDetails;
+    return value
+      ? Object.fromEntries(this.cardFields.map(f => [f.name, (value[f.name] ?? '').trim() || null])) as unknown as SchoolCardDetails
+      : undefined;
   }
 
   // ----- Location -----
@@ -155,6 +214,10 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
             this.existingSchoolInfo = response.data;
             this.isEditMode.set(true);
             this.populateForm(response.data);
+            this.loadCardDetails();
+          } else if (response.status === 200) {
+            // No school info yet: nothing saved to load
+            this.setCardDetails(null);
           }
           this.isLoading.set(false);
         },
@@ -165,6 +228,8 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
           // Don't show error if it's a 404 (no school info exists yet)
           if (error.status !== 404) {
             this.errorMessage.set(error.error?.message || 'Failed to load school information');
+          } else {
+            this.setCardDetails(null);
           }
         }
       });
@@ -262,8 +327,11 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
     this.errorMessage.set(null);
     this.successMessage.set(null);
 
+    // Kept apart from the school info shown in the layout
+    const cardDetails = this.cardDetailsToSend();
+    const { cardDetails: _, ...schoolValue } = this.form.value;
     const formValue = {
-      ...this.form.value,
+      ...schoolValue,
       logo: this.form.value.logo || null,
       latitude: SchoolInfoComponent.toNumber(this.form.value.latitude),
       longitude: SchoolInfoComponent.toNumber(this.form.value.longitude)
@@ -273,7 +341,8 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
       // Update existing school info
       const updateRequest: UpdateSchoolInfoRequest = {
         id: this.existingSchoolInfo?.id || '',
-        ...formValue
+        ...formValue,
+        cardDetails
       };
 
       this.schoolInfoService.update(updateRequest)
@@ -283,6 +352,7 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
             this.isSaving.set(false);
             if (response.status === 200) {
               this.successMessage.set(response.message || 'School information updated successfully');
+              if (cardDetails) this.savedCardDetails = cardDetails;
               // The form does not change the album: keep it (it is managed by the album section)
               const album = this.existingSchoolInfo?.album;
               if (response.data) {
@@ -306,7 +376,7 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
         });
     } else {
       // Create new school info
-      const createRequest: CreateSchoolInfoRequest = formValue;
+      const createRequest: CreateSchoolInfoRequest = { ...formValue, cardDetails };
 
       this.schoolInfoService.create(createRequest)
         .pipe(takeUntil(this.destroy$))
@@ -315,6 +385,7 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
             this.isSaving.set(false);
             if (response.status === 200) {
               this.successMessage.set(response.message || 'School information created successfully');
+              if (cardDetails) this.savedCardDetails = cardDetails;
               if (response.data) {
                 this.existingSchoolInfo = response.data;
                 this.populateForm(response.data);
@@ -345,6 +416,7 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
   onReset(): void {
     if (this.isEditMode() && this.existingSchoolInfo) {
       this.populateForm(this.existingSchoolInfo);
+      this.resetCardDetails();
     } else {
       this.form.reset();
       this.logoPreview.set(null);

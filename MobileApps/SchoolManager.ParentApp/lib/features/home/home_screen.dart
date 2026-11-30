@@ -35,6 +35,10 @@ import '../homework/homework_service.dart';
 import '../school/school_info_screen.dart';
 import '../school/school_info_service.dart';
 import '../../core/live/live_refresh.dart';
+import '../feedback/feedback_screen.dart';
+import '../documents/child_photo.dart';
+import '../documents/documents_screen.dart';
+import '../documents/documents_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen(
@@ -277,6 +281,8 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
       });
       // Today card and live tiles of the selected child
       if (selectedChild != null) _loadLive(selectedChild!);
+      // Personal images for the avatars (not with a test's own children)
+      if (widget.loadChildren == null) ChildPhotos.instance.load();
     } on ChildrenException catch (e) {
       if (!mounted) return;
       if (e.sessionExpired) {
@@ -613,7 +619,11 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
                 child: AnimatedScale(
                   scale: isSelected ? 1 : .85,
                   duration: const Duration(milliseconds: 250),
-                  child: Text(child.avatar, style: const TextStyle(fontSize: 30)),
+                  child: ChildPhoto(
+                    childId: child.id,
+                    size: 56,
+                    fallback: Text(child.avatar, style: const TextStyle(fontSize: 30)),
+                  ),
                 ),
               ),
             ),
@@ -1431,6 +1441,34 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
                 _nav.push(MaterialPageRoute(
                   builder: (_) =>
                       SchoolInfoScreen(loadSchoolInfo: widget.loadSchoolInfo),
+                ));
+              },
+            ),
+            ListTile(
+              key: const ValueKey('menu-documents'),
+              leading: const Icon(Icons.folder_shared_rounded, color: AppTheme.blue),
+              title: Text(tr('المستندات', 'Documents')),
+              subtitle: Text(tr('الصورة الشخصية وشهادة الميلاد وهوية ولي الأمر', 'Personal image, birth certificate and parent ID')),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _openForChild((child) => DocumentsScreen(child: child, onSessionExpired: _logout));
+              },
+            ),
+            ListTile(
+              key: const ValueKey('menu-feedback'),
+              leading: const Icon(Icons.forum_rounded, color: AppTheme.blue),
+              title: Text(tr('الشكاوى والمقترحات', 'Complaints & suggestions')),
+              subtitle: Text(tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply')),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _nav.push(MaterialPageRoute(
+                  builder: (_) => FeedbackScreen(
+                    senderName: session?.displayName ?? '',
+                    children: [for (final c in children) (id: c.id, name: c.name)],
+                    selectedChildId: selectedChild?.id,
+                    academicYearId: AcademicYearController.instance.selectedId,
+                    onSessionExpired: _logout,
+                  ),
                 ));
               },
             ),

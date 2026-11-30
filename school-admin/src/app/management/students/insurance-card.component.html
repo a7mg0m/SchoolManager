@@ -1,0 +1,74 @@
+<div #sheet class="hic-sheet" dir="rtl" lang="ar">
+  @if (card(); as c) {
+    <!-- Front -->
+    <section class="hic-card hic-front">
+      <div class="hic-art" aria-hidden="true">
+        <svg class="hic-waves" viewBox="0 0 100 30" preserveAspectRatio="none">
+          <path class="hic-wave-3" d="M0 0H100V23C82 31 66 19 46 24S14 30 0 22Z" />
+          <path class="hic-wave-2" d="M0 0H100V20C80 28 64 16 44 21S14 27 0 18Z" />
+          <path class="hic-wave-1" d="M0 0H100V17C80 24 62 13 42 18S14 23 0 14Z" />
+        </svg>
+        <svg class="hic-mark" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5z" /></svg>
+        <svg class="hic-pulse" viewBox="0 0 200 24"><path d="M0 14H70l5-6 5 6h10l6-12 9 20 7-14 4 6H200" /></svg>
+        @if (!c.logoSrc) {
+          <span class="hic-dot hic-dot-1"></span>
+          <span class="hic-dot hic-dot-2"></span>
+          <span class="hic-dot hic-dot-3"></span>
+        }
+        <span class="hic-ribbon"></span>
+      </div>
+
+      <header class="hic-head">
+        <span class="hic-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path class="hic-emblem-heart" d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5z" />
+            <path class="hic-emblem-pulse" d="M5 11.5h3.5l1.5-3 2.5 6 1.7-3H19" />
+          </svg>
+        </span>
+        <h1 class="hic-title">كارنيه التأمين الصحي <span>لطلاب المدارس</span></h1>
+        @if (c.logoSrc) {
+          <div class="hic-logo"><img [src]="c.logoSrc" alt="" /></div>
+        }
+      </header>
+
+      <div class="hic-front-body">
+        <div class="hic-photo">
+          @if (c.photoUrl) {
+            <img [src]="c.photoUrl" alt="" />
+          }
+        </div>
+        <div class="hic-person">
+          <div class="hic-label">اسم الطالب</div>
+          <div class="hic-value hic-name">{{ c.studentName }}</div>
+          <div class="hic-label">الأعوام الدراسية</div>
+          <div class="hic-value hic-years">@for (year of c.years; track $index) {<bdi class="hic-year">{{ year }}</bdi>}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Back -->
+    <section class="hic-card hic-back">
+      <div class="hic-art" aria-hidden="true">
+        <svg class="hic-mark" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5z" /></svg>
+        <span class="hic-ribbon"></span>
+      </div>
+
+      <div class="hic-number-band">
+        <div class="hic-number-label">الرقم التأميني</div>
+        <div class="hic-value hic-number" dir="ltr">{{ c.insuranceNumber }}</div>
+      </div>
+
+      <div class="hic-details">
+        @for (detail of details(); track detail.label) {
+          <div class="hic-detail" [class.hic-wide]="detail.wide">
+            <span class="hic-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="detail.icon" /></svg></span>
+            <div class="hic-detail-text">
+              <div class="hic-label">{{ detail.label }}</div>
+              <div class="hic-value">{{ detail.value }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

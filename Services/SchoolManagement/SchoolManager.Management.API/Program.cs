@@ -1,5 +1,6 @@
 using BuildingBlocks;
 using FluentValidation;
+using Microsoft.AspNetCore.DataProtection;
 using SchoolManager.Management.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,10 @@ builder.Services.AddJwtCurrentUser(builder.Configuration);
 
 // Uploaded files (school album) are saved under wwwroot
 builder.Services.AddSingleton<SchoolManager.Management.Application.IFileStorage, SchoolManager.Management.API.Services.WebRootFileStorage>();
+
+// ID documents are kept outside wwwroot and only sent after checking who is asking
+builder.Services.AddSingleton<SchoolManager.Management.Application.IPrivateFileStorage, SchoolManager.Management.API.Services.PrivateFileStorage>();
+builder.Services.AddDataProtection();
 
 var app = builder.Build();
 

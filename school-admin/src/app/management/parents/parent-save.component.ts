@@ -30,10 +30,25 @@ import { Grade } from '../../core/models/grade.model';
 import { Stage } from '../../core/models/stage.model';
 import { Section } from '../../core/models/section.model';
 import { LanguageService } from '../../ThemeOptions/store/language.service';
-import { Subject, forkJoin, of } from 'rxjs';
+import {
+  FAMILY_DOCUMENT_LABELS,
+  FamilyDocument,
+  FamilyDocumentService,
+  FamilyDocumentType,
+  familyDocumentErrorKey
+} from '../../core/services/family-document.service';
+import { Subject, firstValueFrom, forkJoin, of } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 type Gender = 'Male' | 'Female';
+
+/** A file chosen for a parent / student that is not saved yet (nationalId: the new student's, null for the parent) */
+interface WaitingFile {
+  type: FamilyDocumentType;
+  file: File;
+  nationalId: string | null;
+  ownerName: string;
+}
 
 /** confirmPassword must equal password (only checked when a password is typed) */
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
@@ -155,6 +170,19 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
 
   private readonly emptyGuid = '00000000-0000-0000-0000-000000000000';
 
+  // Documents: saved owners upload straight away, files of new owners wait for the save
+  readonly docTypes = FamilyDocumentType;
+  documents = signal<FamilyDocument[]>([]);
+  /** false while the saved documents are not known: nothing can be replaced by mistake */
+  documentsReady = signal(false);
+  documentsErrorKey = signal<string | null>(null);
+  /** Files that could not be uploaded after the save (the parent and students are saved) */
+  uploadFailures = signal<string[]>([]);
+  isUploading = signal(false);
+  private chosenFiles = new Map<AbstractControl, Map<FamilyDocumentType, File>>();
+  private waitingFiles: WaitingFile[] = [];
+  private savedParentId: string | null = null;
+
   // Subject for cleanup
   private destroy$ = new Subject<void>();
 
@@ -170,6 +198,7 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
     private modalService: NgbModal,
     private activatedRoute: ActivatedRoute,
     private router: Router,
+    private documentService: FamilyDocumentService,
     public academic: AcademicContextService
   ) {
     this.academic.load();
@@ -194,6 +223,7 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
       .subscribe((language) => this.currentLanguage.set(language));
 
     this.loadData();
+    this.loadDocuments();
   }
 
   ngOnDestroy(): void {
@@ -546,8 +576,10 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
         next: (response) => {
           if (response.status === 200) {
             this.successMessage.set(this.translate.instant(successKey));
-            // Navigate back after 1 second (keep isSaving to block duplicate submits)
-            setTimeout(() => this.router.navigate(['/management/parents']), 1000);
+            // isSaving stays true from here: saving again would add the parent / students twice
+            this.savedParentId = this.parentId ?? response.insertedId;
+            this.waitingFiles = this.collectWaitingFiles();
+            void this.uploadWaitingFiles();
           } else {
             if (response.message === 'NationalIdAlreadyExists') {
               const ids = Array.isArray(response.errors) ? response.errors.join(', ') : '';
@@ -572,6 +604,111 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
           this.isSaving.set(false);
         }
       });
+  }
+
+  // ----- Documents -----
+
+  /** Saved documents of this parent and their students (none for a new parent) */
+  loadDocuments(): void {
+    this.documentsErrorKey.set(null);
+    if (!this.parentId) {
+      this.documentsReady.set(true);
+      return;
+    }
+    this.documentService.getByParent(this.parentId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: documents => {
+          this.documents.set(documents);
+          this.documentsReady.set(true);
+        },
+        error: error => this.documentsErrorKey.set(familyDocumentErrorKey(error))
+      });
+  }
+
+  documentOf(ownerId: string | null, type: FamilyDocumentType): FamilyDocument | null {
+    return ownerId ? this.documents().find(d => d.ownerId === ownerId && d.type === type) ?? null : null;
+  }
+
+  setDocument(ownerId: string | null, type: FamilyDocumentType, saved: FamilyDocument | null): void {
+    this.documents.update(list => {
+      const others = list.filter(d => !(d.ownerId === ownerId && d.type === type));
+      return saved ? [...others, saved] : others;
+    });
+  }
+
+  /** Keeps a file chosen for a new parent (owner: the form) or a new student (owner: their group) */
+  setChosenFile(owner: AbstractControl, type: FamilyDocumentType, file: File | null): void {
+    const files = this.chosenFiles.get(owner) ?? new Map<FamilyDocumentType, File>();
+    if (file) {
+      files.set(type, file);
+    } else {
+      files.delete(type);
+    }
+    this.chosenFiles.set(owner, files);
+  }
+
+  /** Files to upload now that everyone is saved (removed students are no longer in the form, so they are skipped) */
+  private collectWaitingFiles(): WaitingFile[] {
+    const list: WaitingFile[] = [];
+    const add = (owner: AbstractControl, nationalId: string | null, ownerName: string) =>
+      this.chosenFiles.get(owner)?.forEach((file, type) => list.push({ type, file, nationalId, ownerName }));
+
+    const v = this.form.getRawValue();
+    const name = (p: { fullNameAr: string; fullNameEn: string }) => this.currentLanguage() === 'ar' ? p.fullNameAr : p.fullNameEn;
+    add(this.form, null, name(v));
+    this.studentsArray.controls.forEach(group => {
+      const s = (group as FormGroup).getRawValue();
+      add(group, s.nationalId.trim(), name(s));
+    });
+    return list;
+  }
+
+  /** Uploads the waiting files, then goes back to the list; failed ones stay on the page to try again */
+  async uploadWaitingFiles(): Promise<void> {
+    this.uploadFailures.set([]);
+    this.isUploading.set(true);
+
+    const failed: WaitingFile[] = [];
+    const messages: string[] = [];
+    // New students get their id from the server: find them by national ID (unique)
+    let students: ParentStudent[] = [];
+    if (this.savedParentId && this.waitingFiles.some(f => f.nationalId)) {
+      try {
+        students = (await firstValueFrom(this.parentService.getById(this.savedParentId))).data?.students ?? [];
+      } catch (error) {
+        console.error('Error loading the saved students:', error);
+      }
+    }
+
+    for (const item of this.waitingFiles) {
+      const ownerId = item.nationalId === null
+        ? this.savedParentId
+        : students.find(s => s.nationalId?.trim().toLowerCase() === item.nationalId!.toLowerCase())?.id ?? null;
+      let errorKey: string | null = null;
+      if (!ownerId) {
+        errorKey = 'familyDocuments.errors.failed';
+      } else {
+        try {
+          await firstValueFrom(this.documentService.upload(ownerId, item.type, item.file));
+        } catch (error) {
+          errorKey = familyDocumentErrorKey(error);
+        }
+      }
+      if (errorKey) {
+        failed.push(item);
+        messages.push([
+          this.translate.instant(FAMILY_DOCUMENT_LABELS[item.type]), item.ownerName, this.translate.instant(errorKey)
+        ].join(' - '));
+      }
+    }
+
+    this.waitingFiles = failed;
+    this.uploadFailures.set(messages);
+    this.isUploading.set(false);
+    if (failed.length === 0) {
+      setTimeout(() => this.router.navigate(['/management/parents']), 1000);
+    }
   }
 
   /**

@@ -17,6 +17,7 @@ import '../trips/trip_service.dart';
 import '../trips/trip_widgets.dart';
 import '../../core/live/live_refresh.dart';
 import '../../core/widgets/paged.dart';
+import '../feedback/feedback_screen.dart';
 
 /// Driver home: today's trips of the bus (start / finish), all trips, and the account (profile, language, theme)
 class HomeScreen extends StatefulWidget {
@@ -605,6 +606,27 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
             subtitle: Text(tr('تعديل الملف الشخصي وكلمة المرور', 'Edit profile and password')),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: _editProfile,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          color: palette.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: palette.line)),
+          child: ListTile(
+            key: const ValueKey('menu-feedback'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            leading: CircleAvatar(
+              radius: 24,
+              backgroundColor: AppTheme.blue.withValues(alpha: .12),
+              child: const Icon(Icons.forum_rounded, color: AppTheme.blue),
+            ),
+            title: Text(tr('الشكاوى والمقترحات', 'Complaints & suggestions'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => FeedbackScreen(senderName: _name, onSessionExpired: _logout),
+            )),
           ),
         ),
         if (bus != null && bus.stops.isNotEmpty) ...[

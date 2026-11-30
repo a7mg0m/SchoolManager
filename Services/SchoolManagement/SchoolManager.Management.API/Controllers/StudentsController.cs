@@ -29,6 +29,7 @@ namespace SchoolManager.Management.API.Controllers
 			_medicalProfileValidator = medicalProfileValidator;
 		}
 
+		[StaffOnly]
 		[HttpGet("get-all")]
 		public async Task<ActionResult<List<StudentDto>>> GetAll(CancellationToken cancellationToken)
 		{
@@ -165,6 +166,29 @@ namespace SchoolManager.Management.API.Controllers
 		}
 
 		/// <summary>
+		/// Health insurance card of one of the logged-in parent's active children, view only (null data when there is
+		/// none). 404 when the student is not their active child. Staff use api/student-health-insurance.
+		/// </summary>
+		[Authorize]
+		[HttpGet("my-children/{studentId:guid}/health-insurance")]
+		public async Task<IActionResult> GetMyChildHealthInsurance(Guid studentId, CancellationToken cancellationToken)
+		{
+			if (_currentUser.ParentId is not Guid parentId)
+				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+
+			Response.Headers.CacheControl = "private, no-store";
+			try
+			{
+				var result = await _mediator.Send(new GetMyChildHealthInsuranceQuery(parentId, studentId), cancellationToken);
+				return Ok(new ApiResponse { data = result });
+			}
+			catch (StudentHealthInsuranceException ex)
+			{
+				return NotFound(new ApiResponse(404, ex.ErrorKey));
+			}
+		}
+
+		/// <summary>
 		/// The logged-in parent creates or updates their child's clinic medical profile. The student comes
 		/// from the route (any studentId in the body is ignored). 404 when the student is not the parent's child.
 		/// </summary>
@@ -255,6 +279,7 @@ namespace SchoolManager.Management.API.Controllers
 			return Ok(new ApiResponse { data = result });
 		}
 
+		[StaffOnly]
 		[HttpGet("get/{id}")]
 		public async Task<ActionResult<StudentDto>> GetById(Guid id, CancellationToken cancellationToken)
 		{
@@ -265,6 +290,7 @@ namespace SchoolManager.Management.API.Controllers
 			return Ok(new ApiResponse { data = result });
 		}
 
+		[StaffOnly]
 		[HttpPost("create")]
 		public async Task<ActionResult<Guid>> Create([FromBody] CreateStudentDto dto, CancellationToken cancellationToken)
 		{
@@ -281,6 +307,7 @@ namespace SchoolManager.Management.API.Controllers
 			return CreatedAtAction(nameof(GetById), new { id }, new ApiResponse { InsertedId = id.ToString() });
 		}
 
+		[StaffOnly]
 		[HttpPut("update")]
 		public async Task<IActionResult> Update([FromBody] UpdateStudentDto dto, CancellationToken cancellationToken)
 		{
@@ -296,6 +323,7 @@ namespace SchoolManager.Management.API.Controllers
 		/// Marks a student current / graduated / transferred: { id, status: 1 | 2 | 3, date?: "yyyy-MM-dd", note? }.
 		/// Graduated or transferred students are no longer active (they leave the class lists); current again: active.
 		/// </summary>
+		[StaffOnly]
 		[HttpPut("set-status")]
 		public async Task<IActionResult> SetStatus([FromBody] SetStudentStatusDto dto, CancellationToken cancellationToken)
 		{
@@ -310,6 +338,7 @@ namespace SchoolManager.Management.API.Controllers
 		/// students of fromGradeId among studentIds move to the target grade / year with no section, or graduate.
 		/// Answers the number of students moved.
 		/// </summary>
+		[StaffOnly]
 		[HttpPut("promote")]
 		public async Task<IActionResult> Promote([FromBody] PromoteStudentsDto dto, CancellationToken cancellationToken)
 		{
@@ -330,6 +359,7 @@ namespace SchoolManager.Management.API.Controllers
 		/// The current students of gradeId among studentIds move; the section must be an active one of that grade.
 		/// Answers the number of students moved.
 		/// </summary>
+		[StaffOnly]
 		[HttpPut("assign-section")]
 		public async Task<IActionResult> AssignSection([FromBody] AssignSectionDto dto, CancellationToken cancellationToken)
 		{
@@ -344,6 +374,30 @@ namespace SchoolManager.Management.API.Controllers
 			}
 		}
 
+		/// <summary>
+		/// The student's personal image, for the insurance card (private: staff who may view students).
+		/// 204 when there is none; 404 StudentNotFound, or PhotoNotFound when its file is missing.
+		/// It is uploaded, replaced and deleted with api/family-document.
+		/// </summary>
+		[StaffOnly]
+		[RequirePermission("/management/students", PermissionAction.View)]
+		[HttpGet("{id:guid}/photo")]
+		public async Task<IActionResult> GetPhoto(Guid id, CancellationToken cancellationToken)
+		{
+			Response.Headers.CacheControl = "private, no-store";
+			var photo = await _mediator.Send(new GetStudentPhotoQuery(id), cancellationToken);
+			if (photo is null)
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
+			if (!photo.HasImage)
+				return NoContent();
+			if (photo.File is null)
+				return NotFound(new ApiResponse(404, "PhotoNotFound"));
+
+			Response.Headers.XContentTypeOptions = "nosniff";
+			return File(photo.File.Content, photo.File.ContentType);
+		}
+
+		[StaffOnly]
 		[HttpDelete("delete/{id}")]
 		public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
 		{
