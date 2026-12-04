@@ -1,0 +1,43 @@
+<div class="container-fluid">
+  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-end mb-3">
+    <h2 class="mb-0">{{ 'committees.myTitle' | translate }}</h2>
+    <div class="d-flex gap-2 align-items-end">
+      <div>
+        <label class="form-label small mb-1" for="myDate">{{ 'exams.examDate' | translate }}</label>
+        <input id="myDate" type="date" class="form-control" [(ngModel)]="date" (change)="load()" />
+      </div>
+      <button class="btn btn-outline-secondary" (click)="load()" [title]="'common.refresh' | translate"><i class="pe-7s-refresh-2"></i></button>
+    </div>
+  </div>
+  @if (errorKey(); as key) {
+    <div class="alert alert-danger py-2">{{ key | translate }}</div>
+  }
+  @if (isLoading()) {
+    <div class="text-center py-5"><span class="spinner-border"></span></div>
+  } @else if (committees().length === 0 && !errorKey()) {
+    <div class="card"><div class="card-body text-center text-muted py-5">{{ 'committees.noneToday' | translate }}</div></div>
+  }
+  <div class="row g-3">
+    @for (c of committees(); track c.assignmentId) {
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="badge bg-primary fs-6">{{ 'committees.committee' | translate }} {{ c.committeeNumber }}</span>
+              <span class="badge" [class.bg-dark]="c.role === roles.Head" [class.bg-secondary]="c.role !== roles.Head">
+                {{ (c.role === roles.Head ? 'committees.roleHead' : 'committees.roleProctor') | translate }}</span>
+            </div>
+            <h5>{{ subject(c) }} <small class="badge bg-danger">{{ typeKey(c.examType) | translate }}</small></h5>
+            <div class="text-muted small mb-2" dir="ltr">{{ c.examDate }} · {{ time(c.startTime) }} - {{ time(c.endTime) }}</div>
+            <div class="small">{{ c.location }} · {{ c.schoolName }}</div>
+            <div class="small mt-2">{{ 'committees.recordedOf' | translate: { recorded: c.recordedCount, total: c.studentCount } }}</div>
+          </div>
+          <div class="card-footer bg-transparent">
+            <a class="btn btn-primary btn-sm" [routerLink]="['/exam/my-committees', c.examId, c.committeeId]">
+              <i class="pe-7s-note2"></i> {{ 'committees.attendanceSheet' | translate }}</a>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

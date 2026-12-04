@@ -15,12 +15,15 @@ import '../../core/widgets/paged.dart';
 /// Exams of the child selected on home, one tab per exam type:
 /// a summary, the upcoming exams (with a countdown) and the results (score ring, pass / fail).
 class ExamsScreen extends StatefulWidget {
-  const ExamsScreen({super.key, required this.child, this.loadExams, this.onSessionExpired, this.now});
+  const ExamsScreen({super.key, required this.child, this.loadExams, this.loadCommittee, this.onSessionExpired, this.now});
 
   final Child child;
 
   /// Defaults to the API (tests pass their own)
   final Future<List<ChildExam>> Function(String studentId)? loadExams;
+
+  /// The child's exam committee and seat number; defaults to the API (tests pass their own)
+  final Future<ChildCommittee?> Function(String studentId)? loadCommittee;
 
   /// Called when the token was rejected (the page closes first)
   final VoidCallback? onSessionExpired;
@@ -49,6 +52,7 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
   static const _orange = Color(0xFFF08C00);
 
   List<ChildExam>? _exams;
+  ChildCommittee? _committee;
   String? _error;
   bool _loading = true;
 
@@ -79,10 +83,15 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
     });
     try {
       final loader = widget.loadExams ?? ExamsService.instance.getChildExams;
+      // The committee is extra: when it can't be loaded the exams still show
+      final committee = (widget.loadCommittee ?? ExamsService.instance.getChildCommittee)(widget.child.id)
+          .then<ChildCommittee?>((c) => c, onError: (_) => null);
       final result = await loader(widget.child.id);
+      final seat = await committee;
       if (!mounted) return;
       setState(() {
         _exams = result;
+        _committee = seat;
         _loading = false;
       });
     } on ExamsException catch (e) {
@@ -240,6 +249,16 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         _summary(kind, exams),
+        if (kind == ExamKind.midTerm || kind == ExamKind.finalExam || kind == ExamKind.secondFinal) ...[
+          if (_committee != null) ...[
+            const SizedBox(height: 12),
+            _committeeCard(_committee!, color),
+          ] else if (exams.isNotEmpty) ...[
+            // Midterm / Final exams but no committee yet
+            const SizedBox(height: 12),
+            _noCommitteeCard(color),
+          ],
+        ],
         if (months.length > 1) ...[
           const SizedBox(height: 14),
           _monthChips(months, month, color),
@@ -262,6 +281,112 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
           _pages.more(context, 'past-${kind.value}', past.length, setState),
         ],
       ],
+    );
+  }
+
+  /// The child's committee and seat number (Midterm / Final tabs)
+  /// The school has not put the child in an exam committee yet
+  Widget _noCommitteeCard(Color color) {
+    return Container(
+      key: const ValueKey('exam-committee-pending'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.palette.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.palette.line),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.meeting_room_outlined, color: color, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('اللجنة ورقم الجلوس', 'Committee and seat number'),
+                    style: TextStyle(fontWeight: FontWeight.bold, color: context.palette.ink)),
+                const SizedBox(height: 2),
+                Text(tr('لم تحدد المدرسة لجنة الطالب ورقم جلوسه بعد.', 'The school has not set the committee and seat number yet.'),
+                    style: TextStyle(fontSize: 12.5, color: _muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Committee and seat number on a Midterm / Final exam card
+  Widget _seatChip(ChildCommittee committee, Color color) {
+    final seat = committee.seatNumber == null
+        ? tr('رقم الجلوس لم يُحدد', 'Seat not set')
+        : tr('رقم الجلوس ${committee.seatNumber}', 'Seat ${committee.seatNumber}');
+    return Container(
+      key: const ValueKey('exam-seat'),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: .30)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.meeting_room_rounded, size: 15, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text('${tr('لجنة', 'Committee')} ${committee.number} · $seat',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _committeeCard(ChildCommittee committee, Color color) {
+    final palette = context.palette;
+    Widget item(String label, String value, {Key? key}) => Expanded(
+          child: Column(
+            key: key,
+            children: [
+              Text(value, textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+              Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: palette.muted)),
+            ],
+          ),
+        );
+    final place = [committee.location, committee.schoolName].where((s) => s.isNotEmpty).join(' · ');
+    return Container(
+      key: const ValueKey('exam-committee'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: .35)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              item(tr('رقم اللجنة', 'Committee'), '${committee.number}', key: const ValueKey('committee-number')),
+              Container(width: 1, height: 40, color: palette.line),
+              item(tr('رقم الجلوس', 'Seat number'), committee.seatNumber == null ? tr('لم يُحدد بعد', 'Not set yet') : '${committee.seatNumber}',
+                  key: const ValueKey('seat-number')),
+            ],
+          ),
+          if (place.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.place_rounded, size: 16, color: palette.muted),
+                const SizedBox(width: 4),
+                Flexible(child: Text(place, textAlign: TextAlign.center, style: TextStyle(color: palette.ink, fontSize: 13))),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -458,6 +583,10 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
                     _meta(Icons.star_outline_rounded, tr('الدرجة ${_mark(exam.fullMark)}', 'Mark ${_mark(exam.fullMark)}')),
                   ],
                 ),
+                if (exam.hasCommittee && _committee != null) ...[
+                  const SizedBox(height: 6),
+                  _seatChip(_committee!, color),
+                ],
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -478,6 +607,8 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
     final hasResult = exam.hasResult;
     final passed = exam.isPassed == true;
     final resultColor = !hasResult ? _orange : (passed ? _green : _red);
+    // Midterm / Final: entered, but the school has not approved the results yet
+    final pending = !hasResult && exam.resultPending;
     final percentage = (exam.percentage ?? 0) / 100;
 
     return Container(
@@ -515,7 +646,7 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
                           Text(tr('من ${_mark(exam.fullMark)}', 'of ${_mark(exam.fullMark)}'), style: TextStyle(fontSize: 9.5, color: _muted)),
                         ],
                       )
-                    : const Icon(Icons.hourglass_top_rounded, color: _orange, size: 22),
+                    : Icon(pending ? Icons.pending_actions_rounded : Icons.hourglass_top_rounded, color: _orange, size: 22),
               ],
             ),
           ),
@@ -538,7 +669,9 @@ class _ExamsScreenState extends State<ExamsScreen> with ReloadOnAcademicYear, Li
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(color: resultColor.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
                       child: Text(
-                        !hasResult ? tr('بانتظار النتيجة', 'Awaiting result') : (passed ? tr('ناجح', 'Passed') : tr('راسب', 'Failed')),
+                        pending
+                            ? tr('النتيجة لم تُعتمد بعد', 'Result not approved yet')
+                            : !hasResult ? tr('بانتظار النتيجة', 'Awaiting result') : (passed ? tr('ناجح', 'Passed') : tr('راسب', 'Failed')),
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: resultColor),
                       ),
                     ),

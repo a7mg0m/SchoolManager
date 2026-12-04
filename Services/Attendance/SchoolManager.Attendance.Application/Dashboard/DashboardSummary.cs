@@ -88,8 +88,8 @@ namespace SchoolManager.Attendance.Application
             var date = query.Date;
             var yearId = query.AcademicYearId;
 
-            // Attendance of the day
-            var days = await _attendance.SearchAsync(a => a.Date == date && (yearId == null || a.AcademicYearId == yearId));
+            // Attendance of the day: only the status and class of each record (not the lessons)
+            var days = await _attendance.GetDayStatusesAsync(date, yearId, cancellationToken);
             var attendance = new DashboardAttendanceDto
             {
                 Recorded = days.Count,
@@ -104,7 +104,8 @@ namespace SchoolManager.Attendance.Application
             var buses = await _buses.GetAllAsync();
             var riders = await _assignments.SearchAsync(a => a.IsActive && (yearId == null || a.AcademicYearId == yearId));
             var ridersByBus = riders.GroupBy(a => a.BusId).ToDictionary(g => g.Key, g => g.Count());
-            var trips = await _trips.SearchAsync(t => t.Date == date);
+            // Only the trips' statuses (not their students)
+            var trips = await _trips.GetStatusesOnAsync(date, cancellationToken);
             var activeBuses = buses.Where(b => b.IsActive).ToList();
 
             var transport = new DashboardTransportDto
@@ -114,10 +115,10 @@ namespace SchoolManager.Attendance.Application
                 Seats = activeBuses.Sum(b => b.Capacity),
                 Riders = riders.Count,
                 DriversWithoutLogin = buses.Count(b => b.DriverLoginName == null),
-                TripsPlanned = trips.Count(t => t.Status == TripStatus.Planned),
-                TripsInProgress = trips.Count(t => t.Status == TripStatus.InProgress),
-                TripsCompleted = trips.Count(t => t.Status == TripStatus.Completed),
-                TripsCancelled = trips.Count(t => t.Status == TripStatus.Cancelled),
+                TripsPlanned = trips.Count(t => t == TripStatus.Planned),
+                TripsInProgress = trips.Count(t => t == TripStatus.InProgress),
+                TripsCompleted = trips.Count(t => t == TripStatus.Completed),
+                TripsCancelled = trips.Count(t => t == TripStatus.Cancelled),
                 BusOccupancy = activeBuses
                     .Select(b => new DashboardBusDto
                     {

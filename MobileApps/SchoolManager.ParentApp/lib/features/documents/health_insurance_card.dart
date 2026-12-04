@@ -17,13 +17,26 @@ const _soft = Color(0xFFEAF7F5);
 TextDirection _directionOf(String text) =>
     RegExp(r'[\u0600-\u06FF]').hasMatch(text) ? TextDirection.rtl : TextDirection.ltr;
 
-/// The front and back of the child's health insurance card, like the card the school prints. The colors are the
-/// card's own (the same in dark mode). Long values make a side taller. No official logo or protected emblem.
+/// The child's card, like the one the school prints: the front is a school ID (photo, name, grade, class, academic
+/// year, principal, school name and logo, the school's address as a footer) and the back is the health insurance. The
+/// colors are the card's own (the same in dark mode). Long values make a side taller. No official logo or protected emblem.
 class HealthInsuranceCard extends StatelessWidget {
-  const HealthInsuranceCard({super.key, required this.insurance, required this.studentName, this.photo, this.logo});
+  const HealthInsuranceCard({
+    super.key,
+    required this.insurance,
+    required this.studentName,
+    this.gradeName = '',
+    this.sectionName = '',
+    this.photo,
+    this.logo,
+  });
 
   final HealthInsurance insurance;
   final String studentName;
+  final String gradeName;
+
+  /// The class (section)
+  final String sectionName;
 
   /// The child's personal image
   final Uint8List? photo;
@@ -37,11 +50,12 @@ class HealthInsuranceCard extends StatelessWidget {
         children: [_front(), const SizedBox(height: 14), _back()],
       );
 
-  // ---------------- Front ----------------
+  // ---------------- Front: school ID ----------------
 
   Widget _front() {
     final photo = this.photo;
     final logo = this.logo;
+    final school = insurance.schoolName;
     return _side(
       key: const ValueKey('insurance-front'),
       painter: const _FrontPainter(),
@@ -54,19 +68,28 @@ class HealthInsuranceCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: const Icon(Icons.favorite_rounded, color: _coral, size: 25),
+                child: const Icon(Icons.school_rounded, color: _deep, size: 24),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (school.isNotEmpty)
+                      Text(
+                        school,
+                        key: const ValueKey('insurance-school'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: school.length > 34 ? 12 : 15,
+                          fontWeight: FontWeight.bold,
+                          height: 1.3,
+                        ),
+                      ),
                     Text(
-                      tr('كارنيه التأمين الصحي', 'Health insurance card'),
-                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold, height: 1.3),
-                    ),
-                    Text(
-                      tr('لطلاب المدارس', 'School students'),
+                      tr('بطاقة الطالب المدرسية', 'Student ID card'),
                       style: const TextStyle(color: _sun, fontSize: 11, fontWeight: FontWeight.w600, height: 1.3),
                     ),
                   ],
@@ -94,13 +117,13 @@ class HealthInsuranceCard extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 26),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 92,
-                height: 116,
+                width: 86,
+                height: 108,
                 clipBehavior: Clip.antiAlias,
                 foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
@@ -126,40 +149,63 @@ class HealthInsuranceCard extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 28),
+                  padding: const EdgeInsets.only(top: 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _label(tr('اسم الطالب', 'Student')),
                       Text(studentName, style: const TextStyle(color: _deep, fontSize: 16, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      _label(tr('الأعوام الدراسية', 'Academic years')),
-                      const SizedBox(height: 3),
-                      if (insurance.years.isEmpty)
-                        _value('')
-                      else
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final year in insurance.years)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: _soft,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: _teal),
-                                ),
-                                child: Text(
-                                  year,
-                                  textDirection: _directionOf(year),
-                                  style: const TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                          ],
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _fact(tr('السنة الدراسية', 'Grade'), gradeName)),
+                          const SizedBox(width: 8),
+                          Expanded(child: _fact(tr('الفصل', 'Class'), sectionName)),
+                          const SizedBox(width: 8),
+                          Expanded(child: _fact(tr('العام الأكاديمي', 'Academic year'), insurance.academicYearName)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      _label(tr('مدير المدرسة', 'School principal')),
+                      // One line: a long name gets smaller
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FittedBox(
+                          key: const ValueKey('insurance-principal'),
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            insurance.principalName.isEmpty ? '—' : insurance.principalName,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(color: _deep, fontSize: 12.5, fontWeight: FontWeight.bold, height: 1.35),
+                          ),
                         ),
+                      ),
                     ],
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // The school's address along the bottom
+        Container(
+          key: const ValueKey('insurance-address'),
+          margin: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          padding: const EdgeInsets.only(top: 5),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: _mint))),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.place_outlined, size: 14, color: _teal),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  insurance.schoolAddress.isEmpty ? '—' : insurance.schoolAddress,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: _deep, fontSize: 11, fontWeight: FontWeight.w600, height: 1.3),
                 ),
               ),
             ],
@@ -169,7 +215,19 @@ class HealthInsuranceCard extends StatelessWidget {
     );
   }
 
-  // ---------------- Back ----------------
+  Widget _fact(String label, String value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(label),
+          Text(
+            value.isEmpty ? '—' : value,
+            textDirection: value.isEmpty ? null : _directionOf(value),
+            style: const TextStyle(color: _deep, fontSize: 12.5, fontWeight: FontWeight.bold, height: 1.35),
+          ),
+        ],
+      );
+
+  // ---------------- Back: health insurance ----------------
 
   Widget _back() {
     final i = insurance;
@@ -183,6 +241,25 @@ class HealthInsuranceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(Icons.favorite_rounded, color: _coral, size: 15),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      tr('كارنيه التأمين الصحي لطلاب المدارس', 'School students health insurance card'),
+                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
               Text(
                 tr('الرقم التأميني', 'Insurance number'),
                 textAlign: TextAlign.center,
@@ -210,23 +287,49 @@ class HealthInsuranceCard extends StatelessWidget {
             ],
           ),
         ),
+        // Covered years: the label and the chips on one line, wrapping when there is no room
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Wrap(
+            key: const ValueKey('insurance-years'),
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _label(tr('الأعوام المشمولة', 'Covered years')),
+              if (i.years.isEmpty) _value(''),
+              for (final year in i.years)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: _soft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _teal),
+                  ),
+                  child: Text(
+                    year,
+                    textDirection: _directionOf(year),
+                    style: const TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+            ],
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
           child: Column(
             children: [
               _pair(
                 _detail(Icons.place_rounded, _teal, tr('المحافظة', 'Governorate'), i.governorate),
-                _detail(Icons.school_rounded, _deep, tr('المدرسة', 'School'), i.schoolName),
-              ),
-              _detail(Icons.home_rounded, _coral, tr('العنوان', 'Address'), i.schoolAddress),
-              const SizedBox(height: 10),
-              _pair(
-                _detail(Icons.medical_services_rounded, _teal, tr('العيادة التخصصية', 'Specialist clinic'), i.specialistClinic),
-                _detail(Icons.apartment_rounded, _deep, tr('المستشفى', 'Hospital'), i.hospital),
+                _detail(Icons.location_city_rounded, _deep, tr('المدينة', 'City'), i.city),
               ),
               _pair(
-                _detail(Icons.person_rounded, _coral, tr('مدير المدرسة', 'School principal'), i.principalName),
-                _detail(Icons.person_rounded, _teal, tr('مدير فرع التأمين', 'Insurance branch manager'), i.branchManager),
+                _detail(Icons.medical_services_rounded, _coral, tr('العيادة التخصصية', 'Specialist clinic'), i.specialistClinic),
+                _detail(Icons.apartment_rounded, _teal, tr('المستشفى', 'Hospital'), i.hospital),
+              ),
+              _pair(
+                _detail(Icons.person_rounded, _deep, tr('مدير فرع التأمين', 'Insurance branch manager'), i.branchManager),
+                const SizedBox.shrink(),
               ),
             ],
           ),
@@ -343,29 +446,6 @@ class _FrontPainter extends CustomPainter {
         Paint()..color = color,
       );
     }
-
-    // Heartbeat
-    final y = size.height - 18;
-    final x = w * .12;
-    canvas.drawPath(
-      Path()
-        ..moveTo(x, y)
-        ..relativeLineTo(44, 0)
-        ..relativeLineTo(5, -5)
-        ..relativeLineTo(5, 5)
-        ..relativeLineTo(8, 0)
-        ..relativeLineTo(5, -9)
-        ..relativeLineTo(7, 14)
-        ..relativeLineTo(5, -8)
-        ..relativeLineTo(3, 3)
-        ..relativeLineTo(50, 0),
-      Paint()
-        ..color = _mint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
   }
 
   @override

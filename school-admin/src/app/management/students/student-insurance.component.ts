@@ -24,6 +24,9 @@ import { InsuranceCardComponent } from './insurance-card.component';
 export class StudentInsuranceComponent implements OnDestroy {
   readonly student = input.required<Student>();
   readonly academicYears = input<AcademicYear[]>([]);
+  /** Arabic names for the school ID side of the card */
+  readonly gradeName = input<string | null>(null);
+  readonly sectionName = input<string | null>(null);
 
   readonly maxNumberLength = INSURANCE_NUMBER_MAX_LENGTH;
 
@@ -205,14 +208,19 @@ export class StudentInsuranceComponent implements OnDestroy {
         photoUrl: this.printPhotoUrl,
         logoSrc: SchoolInfoService.toImageSrc(school.data?.logo),
         studentName: student.fullNameAr || null,
+        gradeName: this.gradeName() || null,
+        sectionName: this.sectionName() || null,
+        academicYearName: this.academicYears().find(y => y.id === student.academicYearId)?.name
+          ?? this.academicYears().find(y => y.isActive)?.name ?? null,
         years: (insurance.data?.years ?? []).map(y => y.name),
         insuranceNumber: insurance.data?.insuranceNumber ?? null,
-        governorate: details.data?.governorate ?? null,
+        governorate: school.data?.governorate || null,
+        city: school.data?.city || null,
         schoolName: school.data?.nameAr || null,
         schoolAddress: school.data?.address || null,
         specialistClinic: details.data?.specialistClinic ?? null,
         hospital: details.data?.hospital ?? null,
-        principalName: details.data?.principalName ?? null,
+        principalName: school.data?.principalName || null,
         insuranceBranchManager: details.data?.insuranceBranchManager ?? null
       });
     } catch {

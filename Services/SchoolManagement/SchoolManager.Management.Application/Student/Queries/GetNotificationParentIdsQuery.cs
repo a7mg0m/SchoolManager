@@ -29,7 +29,10 @@ namespace SchoolManager.Management.Application
             var found = await students.SearchAsync(s => s.IsActive && (
                 gradeIds.Contains(s.GradeId) || (s.SectionId != null && sectionIds.Contains(s.SectionId.Value)) || studentIds.Contains(s.Id)));
 
-            return found.Select(s => s.ParentId).Where(id => id != Guid.Empty).Distinct().ToList();
+            // Parents, and the students who have their own login (the student's user id is the student id)
+            return found.Select(s => s.ParentId)
+                .Concat(found.Where(s => s.LoginName != null).Select(s => s.Id))
+                .Where(id => id != Guid.Empty).Distinct().ToList();
         }
     }
 }

@@ -306,11 +306,11 @@ namespace SchoolManager.Notification.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AcademicYearId");
-
                     b.HasIndex("SourceEventId")
                         .IsUnique()
                         .HasFilter("[SourceEventId] IS NOT NULL");
+
+                    b.HasIndex("AcademicYearId", "SentOn");
 
                     b.HasIndex("PushSentAt", "SentOn");
 

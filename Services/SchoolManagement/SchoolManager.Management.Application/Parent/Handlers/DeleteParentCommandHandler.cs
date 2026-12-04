@@ -44,6 +44,9 @@ namespace SchoolManager.Management.Application
 			foreach (var student in entity.Students.ToList())
 				_studentRepository.Remove(student);
 
+			foreach (var student in entity.Students.Where(s => s.LoginName is not null))
+				_outbox.Enqueue(Topics.ManagementStudents, student.Id.ToString(), StudentAccount.Deleted(student.Id, _currentUser.UserId));
+
 			_repository.Remove(entity);
 
 			_outbox.Enqueue(Topics.ManagementParents, entity.Id.ToString(),

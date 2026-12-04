@@ -54,6 +54,10 @@ namespace SchoolManager.Identity.Infrastructure
             services.AddKafkaConsumer<ParentIntegrationEvent, ParentIntegrationEventHandler>(
                 configuration, Topics.ManagementParents);
 
+            // Kafka: a student's own login created / updated / deleted in Management -> User (role Student) + UserProfile
+            services.AddKafkaConsumer<StudentAccountIntegrationEvent, StudentAccountIntegrationEventHandler>(
+                configuration, Topics.ManagementStudents);
+
             // Kafka: bus created / updated / deleted in Attendance -> driver's User (role Driver) + UserProfile (BusId)
             services.AddKafkaConsumer<BusDriverIntegrationEvent, BusDriverIntegrationEventHandler>(
                 configuration, Topics.AttendanceBusDrivers);

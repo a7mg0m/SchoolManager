@@ -23,7 +23,9 @@ namespace SchoolManager.Notification.Domain
     {
         Parent = 1,
         Teacher = 2,
-        Driver = 3
+        Driver = 3,
+        /// <summary>A student with their own login (parent app)</summary>
+        Student = 4
     }
 
     /// <summary>

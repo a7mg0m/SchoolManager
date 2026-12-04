@@ -411,6 +411,22 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = new Guid("6d9f1c00-0000-4000-8000-000000007003"),
+                            IsActive = true,
+                            Order = 3,
+                            ParentId = new Guid("6d9f1c00-0000-4000-8000-000000000005"),
+                            Route = "/exam/committees"
+                        },
+                        new
+                        {
+                            Id = new Guid("6d9f1c00-0000-4000-8000-000000007004"),
+                            IsActive = true,
+                            Order = 4,
+                            ParentId = new Guid("6d9f1c00-0000-4000-8000-000000000005"),
+                            Route = "/exam/my-committees"
+                        },
+                        new
+                        {
                             Id = new Guid("6d9f1c00-0000-4000-8000-000000000007"),
                             Icon = "pe-7s-like2",
                             IsActive = true,
@@ -712,6 +728,9 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("varbinary(max)");
 
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("TeacherId")
                         .HasColumnType("uniqueidentifier");
 
@@ -730,7 +749,11 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ParentId")
                         .IsUnique()
-                        .HasFilter("[ParentId] IS NOT NULL");
+                        .HasFilter("[ParentId] IS NOT NULL AND [StudentId] IS NULL");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique()
+                        .HasFilter("[StudentId] IS NOT NULL");
 
                     b.HasIndex("TeacherId")
                         .IsUnique()
@@ -1164,6 +1187,18 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                                 },
                                 new
                                 {
+                                    MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000007003"),
+                                    CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                                    CreatedOn = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                                },
+                                new
+                                {
+                                    MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000007004"),
+                                    CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                                    CreatedOn = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                                },
+                                new
+                                {
                                     MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000000007"),
                                     CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                                     CreatedOn = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
@@ -1506,6 +1541,18 @@ namespace SchoolManager.Identity.Infrastructure.Persistence.Migrations
                                     MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000007002"),
                                     Arabic = "اعتماد النتائج والترفيع",
                                     English = "Results Approval & Promotion"
+                                },
+                                new
+                                {
+                                    MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000007003"),
+                                    Arabic = "لجان الامتحانات",
+                                    English = "Exam Committees"
+                                },
+                                new
+                                {
+                                    MenuItemId = new Guid("6d9f1c00-0000-4000-8000-000000007004"),
+                                    Arabic = "لجاني",
+                                    English = "My Committees"
                                 },
                                 new
                                 {

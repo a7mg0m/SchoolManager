@@ -1,4 +1,4 @@
-import {Component, afterNextRender, ChangeDetectionStrategy} from '@angular/core';
+import {Component, afterNextRender, ChangeDetectionStrategy, HostListener, signal} from '@angular/core';
 import {Observable} from 'rxjs';
 import { ConfigService } from '../../ThemeOptions/store/config.service';
 import { ConfigState } from '../../ThemeOptions/store/config.state';
@@ -29,6 +29,23 @@ export class BaseLayoutComponent {
 
       document.body.classList.add('animations-ready');
     });
+  }
+
+  /**
+   * Phones and small tablets (< 992px): the menu slides in over the page (opened by the header button),
+   * never the narrow desktop icon bar
+   */
+  readonly isPhone = signal(typeof window !== 'undefined' && window.innerWidth < 992);
+
+
+  @HostListener('window:resize')
+  onResize() {
+    const phone = window.innerWidth < 992;
+    if (phone !== this.isPhone()) {
+      this.isPhone.set(phone);
+      // A menu left open on a phone would cover a wider screen
+      this.globals.toggleSidebarMobile.set(false);
+    }
   }
 
   toggleSidebarMobile() {

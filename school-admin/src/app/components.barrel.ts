@@ -57,6 +57,11 @@ export { NotificationTargetsComponent } from './notification/notifications/notif
 export { ExamListComponent } from './exam/exams/exam-list.component';
 export { ExamSaveComponent } from './exam/exams/exam-save.component';
 export { ExamResultsComponent } from './exam/exam-results/exam-results.component';
+export { CommitteeListComponent } from './exam/committees/committee-list.component';
+export { CommitteeDetailsComponent } from './exam/committees/committee-details.component';
+export { ExamCommitteesComponent } from './exam/committees/exam-committees.component';
+export { AttendanceSheetComponent } from './exam/committees/attendance-sheet.component';
+export { MyCommitteesComponent } from './exam/committees/my-committees.component';
 export { StudentPromotionComponent } from './exam/promotion/student-promotion.component';
 
 // Users components

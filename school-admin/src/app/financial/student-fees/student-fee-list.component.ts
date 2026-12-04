@@ -3,8 +3,9 @@ import { AcademicContextService } from '../../core/services/academic-context.ser
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { Subject, timer, forkJoin } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Subject, timer, forkJoin, of } from 'rxjs';
+import { catchError, takeUntil } from 'rxjs/operators';
+import { FeeService } from '../../core/services/fee.service';
 import { StudentFeeService } from '../../core/services/student-fee.service';
 import { StudentService } from '../../core/services/student.service';
 import { GradeService } from '../../core/services/grade.service';
@@ -133,6 +134,15 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
     return [...map.values()];
   });
 
+  /** Fee names by id (to say what each student fee is for) */
+  feeNames = signal<Map<string, string>>(new Map());
+
+  readonly overdueStatus = FeeStatus.Overdue;
+
+  /** Unpaid balance of the overdue rows */
+  overdueBalance = computed(() =>
+    this.filteredFees().filter(f => this.effectiveStatus(f) === FeeStatus.Overdue).reduce((sum, f) => sum + (f.balance || 0), 0));
+
   overdueCount = computed(() =>
     this.filteredFees().filter(f => this.effectiveStatus(f) === FeeStatus.Overdue).length
   );
@@ -146,6 +156,7 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
 
   constructor(
     private studentFeeService: StudentFeeService,
+    private feeService: FeeService,
     private studentService: StudentService,
     private gradeService: GradeService,
     private languageService: LanguageService,
@@ -190,13 +201,16 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
 
     forkJoin({
       fees: fees$,
+      // fee names are a nice-to-have: the page still opens without them
+      feeList: this.feeService.getAll().pipe(catchError(() => of({ data: [] } as any))),
       students: this.studentService.getAll(),
       stages: this.gradeService.getActiveStages(),
       grades: this.gradeService.getAllGrades()
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ({ fees, students, stages, grades }) => {
+        next: ({ fees, feeList, students, stages, grades }) => {
+          this.feeNames.set(new Map(((feeList?.data as { id: string; name: string }[]) || []).map(f => [f.id, f.name])));
           this.students.set(students.data || []);
           this.stages.set(stages.data || []);
           this.grades.set(grades.data || []);
@@ -246,6 +260,102 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
     this.outstandingOnly.set(false);
   }
 
+  setStatus(value: string): void {
+    this.statusFilter.set(value);
+  }
+
+  /** Rows of a status with the other filters (null: all) */
+  statusCount(status: FeeStatus | null): number {
+    const rows = this.statusCounts();
+    return status === null ? rows.total : rows.byStatus.get(status) ?? 0;
+  }
+
+  private statusCounts = computed(() => {
+    // the rows with every filter except the status one
+    const term = this.searchTerm().trim().toLowerCase();
+    const stageId = this.stageFilter();
+    const gradeId = this.gradeFilter();
+    const outstanding = this.outstandingOnly();
+    const students = this.studentById();
+    const yearId = this.academic.yearId();
+    const byStatus = new Map<FeeStatus, number>();
+    let total = 0;
+    for (const f of this.studentFees()) {
+      if (yearId && f.academicYearId !== yearId) continue;
+      const student = students.get(f.studentId);
+      if (stageId && student?.stageId !== stageId) continue;
+      if (gradeId && student?.gradeId !== gradeId) continue;
+      if (outstanding && !(f.balance > 0)) continue;
+      if (term && !`${student?.fullNameAr || ''} ${student?.fullNameEn || ''} ${student?.nationalId || ''}`.toLowerCase().includes(term)) continue;
+      total++;
+      const s = this.effectiveStatus(f);
+      byStatus.set(s, (byStatus.get(s) ?? 0) + 1);
+    }
+    return { total, byStatus };
+  });
+
+  /** What a student fee is for: the fee names, "bus fee", or empty for older records */
+  feesOf(fee: StudentFee): string {
+    if (fee.busAssignmentId) return this.translate.instant('studentFees.page.busFee');
+    return (fee.feeIds ?? []).map(id => this.feeNames().get(id)).filter(Boolean).join('، ');
+  }
+
+  /** Overdue by n days, or due within two weeks */
+  dueInfo(fee: StudentFee): { key: string; days: number; cls: string } | null {
+    if (!(fee.balance > 0) || this.isWaived(fee)) return null;
+    const due = new Date((fee.dueDate || '').substring(0, 10) + 'T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((due.getTime() - today.getTime()) / 86400000);
+    if (isNaN(days)) return null;
+    if (days < 0) return { key: 'studentFees.page.overdueBy', days: -days, cls: 'text-danger fw-semibold' };
+    if (days === 0) return { key: 'studentFees.page.dueToday', days: 0, cls: 'text-warning fw-semibold' };
+    if (days <= 14) return { key: 'studentFees.page.dueIn', days, cls: 'text-warning' };
+    return null;
+  }
+
+  /** Share of the net already paid */
+  rate(s: { net: number; paid: number }): number {
+    return s.net > 0 ? Math.round((s.paid / s.net) * 100) : 0;
+  }
+
+  initials(studentId: string): string {
+    return this.studentName(studentId).trim().split(/\s+/).filter(w => w && w !== '—').slice(0, 2).map(w => w.charAt(0)).join(' ') || '؟';
+  }
+
+  nationalIdOf(studentId: string): string {
+    return this.studentById().get(studentId)?.nationalId ?? '';
+  }
+
+  openStudentProfile(studentId: string): void {
+    this.router.navigate(['/management/students', studentId]);
+  }
+
+  /** The shown rows as a CSV file (opens in Excel, Arabic kept) */
+  exportCsv(): void {
+    const t = (k: string) => this.translate.instant(k);
+    const head = [t('studentFees.student'), t('studentFees.page.nationalId'), t('fees.grade'), t('studentFees.page.fees'), t('studentFees.dueDate'),
+      t('studentFees.total'), t('studentFees.discount'), t('studentFees.net'), t('studentFees.paid'), t('studentFees.waive.waived'),
+      t('studentFees.balance'), t('studentFees.page.currency'), t('studentFees.status')];
+    const rows = this.filteredFees().map(f => [
+      this.studentName(f.studentId), this.nationalIdOf(f.studentId), this.studentGrade(f.studentId), this.feesOf(f), (f.dueDate || '').substring(0, 10),
+      f.totalAmount, f.discountAmount, f.netAmount, f.paidAmount, f.waivedAmount, f.balance, f.currency, t(this.statusInfo(f).key)
+    ]);
+    const cell = (v: unknown) => {
+      const s = String(v ?? '');
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const csv = '\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'student-fees-' + new Date().toISOString().substring(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   viewStudent(studentId: string): void {
     this.router.navigate(['/financial/student-fees/student', studentId]);
   }
@@ -270,7 +380,7 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
     this.paymentForm = this.formBuilder.group({
       amount: [max || null, [Validators.required, Validators.min(0.01), this.maxAmount(max)]]
     });
-    this.modalRef = this.modalService.open(content, { centered: true, backdrop: 'static' });
+    this.modalRef = this.modalService.open(content, { centered: true, backdrop: 'static', windowClass: 'fee-modal-window' });
   }
 
   /** The API doesn't stop overpayment, so the UI caps the amount at the balance */
@@ -279,6 +389,39 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
       const value = Number(control.value);
       return value > max + 0.0001 ? { exceedsBalance: true } : null;
     };
+  }
+
+  /** Quick amounts: the whole balance, half or a quarter of it */
+  payPart(fraction: number): void {
+    const fee = this.feeToPay();
+    if (!fee) return;
+    this.paymentForm.patchValue({ amount: Math.round(fee.balance * fraction * 100) / 100 });
+    this.paymentForm.get('amount')?.markAsTouched();
+  }
+
+  isPart(fee: StudentFee, fraction: number): boolean {
+    return Number(this.paymentForm?.value?.amount) === Math.round(fee.balance * fraction * 100) / 100;
+  }
+
+  /** What would remain after the amount typed */
+  remainingAfterPayment(fee: StudentFee): number {
+    return Math.round((fee.balance - (Number(this.paymentForm?.value?.amount) || 0)) * 100) / 100;
+  }
+
+  /** Common reasons for a waiver (translation keys); a tap puts the reason in the box */
+  readonly waiveReasons = [
+    'studentFees.modal.reasons.financial',
+    'studentFees.modal.reasons.orphan',
+    'studentFees.modal.reasons.excellence',
+    'studentFees.modal.reasons.siblings',
+    'studentFees.modal.reasons.administration'
+  ];
+
+  useWaiveReason(key: string): void {
+    const control = this.waiveForm.get('reason');
+    control?.setValue(this.translate.instant(key));
+    control?.markAsTouched();
+    control?.markAsDirty();
   }
 
   payFullBalance(): void {
@@ -358,7 +501,7 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
     this.waiveForm = this.formBuilder.group({
       reason: ['', [Validators.required, Validators.maxLength(MAX_WAIVE_REASON_LENGTH), this.notBlank]]
     });
-    this.modalRef = this.modalService.open(content, { centered: true, backdrop: 'static' });
+    this.modalRef = this.modalService.open(content, { centered: true, backdrop: 'static', windowClass: 'fee-modal-window' });
   }
 
   private notBlank(control: AbstractControl): ValidationErrors | null {
@@ -402,7 +545,7 @@ export class StudentFeeListComponent implements OnInit, OnDestroy {
 
   openRestore(fee: StudentFee, content: any): void {
     this.feeToRestore.set(fee);
-    this.modalRef = this.modalService.open(content, { centered: true, backdrop: 'static' });
+    this.modalRef = this.modalService.open(content, { centered: true, backdrop: 'static', windowClass: 'fee-modal-window' });
   }
 
   confirmRestore(): void {

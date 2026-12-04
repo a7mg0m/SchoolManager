@@ -28,6 +28,10 @@ export class PermissionGuard implements CanActivateChild {
   ) {}
 
   canActivateChild(childRoute: ActivatedRouteSnapshot, state: RouterStateSnapshot): Observable<boolean | UrlTree> {
+    // A lazy section entry (e.g. /management): its pages are checked one by one
+    if (childRoute.routeConfig?.loadChildren) {
+      return of(true);
+    }
     const required = childRoute.data?.['permission'] as PermissionAction | false | undefined;
 
     // Not signed in: AuthGuard handles it. Open pages: nothing to check.

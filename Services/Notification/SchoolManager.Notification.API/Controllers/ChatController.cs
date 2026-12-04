@@ -14,7 +14,8 @@ namespace SchoolManager.Notification.API.Controllers
         // ----- Teacher / parent apps: chats between teachers and the parents of their students -----
 
         /// <summary>
-        /// Who the logged-in teacher (their students' parents) or parent (their children's teachers) may chat with.
+        /// Who the logged-in teacher (their students' parents, and their students who have their own login) or parent
+        /// (their children's teachers) may chat with.
         /// A parent passes the child chosen in the app (?studentId=, with ?academicYearId= / ?semesterId=): only the
         /// teachers of that child's section timetable.
         /// </summary>
@@ -23,6 +24,8 @@ namespace SchoolManager.Notification.API.Controllers
             [FromQuery] Guid? studentId, [FromQuery] Guid? academicYearId, [FromQuery] Guid? semesterId, CancellationToken cancellationToken)
         {
             var (contacts, error) = await ContactsAsync(cancellationToken, studentId, academicYearId, semesterId);
+            // A teacher: their students' parents, and all the students of their classes (isStudent; only the ones
+            // with their own login, hasLogin, can be messaged)
             return error ?? Ok(new ApiResponse { data = contacts!.OrderBy(c => c.NameAr).ToList() });
         }
 
@@ -31,20 +34,31 @@ namespace SchoolManager.Notification.API.Controllers
         /// with the other person's names and unread counts.
         /// </summary>
         [HttpGet("my")]
-        public async Task<IActionResult> GetMyChats([FromQuery] Guid? academicYearId, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetMyChats(
+            [FromQuery] Guid? academicYearId, [FromServices] IUserProfileService userProfiles, CancellationToken cancellationToken)
         {
             var (contacts, error) = await ContactsAsync(cancellationToken);
             if (error is not null) return error;
 
-            var byId = contacts!.ToDictionary(c => c.UserId);
-            // Names come from the contacts: Identity is not asked
-            var chats = (await mediator.Send(new GetChatListQuery(CurrentUserId, academicYearId, ResolveNames: false), cancellationToken))
+            // A parent first, when a student and a parent share an id (never in practice)
+            var byId = contacts!.OrderBy(c => c.IsStudent).DistinctBy(c => c.UserId).ToDictionary(c => c.UserId);
+            // Names come from the contacts (parents, their children, teachers)
+            var list = (await mediator.Send(new GetChatListQuery(CurrentUserId, academicYearId, ResolveNames: false), cancellationToken))
                 .Where(c => c.Type == ChatRoomType.Private && c.OtherUserId is not null)
+                .ToList();
+            // Someone who is no longer a contact (e.g. a student who moved class): the name from Identity
+            var missing = list.Select(c => c.OtherUserId!.Value).Where(id => !byId.ContainsKey(id)).Distinct().ToList();
+            var names = missing.Count == 0
+                ? new Dictionary<Guid, string>()
+                : await userProfiles.GetDisplayNamesAsync(missing, cancellationToken);
+
+            var chats = list
                 .Select(c =>
                 {
                     byId.TryGetValue(c.OtherUserId!.Value, out var contact);
+                    var title = names.TryGetValue(c.OtherUserId.Value, out var name) ? name : c.Title;
                     return new MyChatDto(c.RoomId, c.OtherUserId.Value,
-                        contact?.NameAr ?? c.Title, contact?.NameEn ?? c.Title,
+                        contact?.NameAr ?? title, contact?.NameEn ?? title,
                         contact?.DetailAr ?? string.Empty, contact?.DetailEn ?? string.Empty,
                         c.LastMessage, c.LastMessageSenderId, c.LastMessageOn, c.UnreadCount, c.LastAttachmentKind);
                 })
@@ -58,7 +72,7 @@ namespace SchoolManager.Notification.API.Controllers
         {
             var (contacts, error) = await ContactsAsync(cancellationToken);
             if (error is not null) return error;
-            if (request is null || contacts!.All(c => c.UserId != request.OtherUserId))
+            if (request is null || contacts!.All(c => !c.CanStartChat || c.UserId != request.OtherUserId))
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAContact"));
             if (request.AcademicYearId is not Guid yearId || yearId == Guid.Empty)
                 return BadRequest(new ApiResponse(400, "AcademicYearRequired"));

@@ -35,9 +35,10 @@ namespace SchoolManager.Management.Application
                 request.Longitude,
                 new AuditInfo(DateTime.Now, _currentUser.UserId));
 
-            // Left out: the saved details are kept
+            // Card details left out: the saved ones are kept
+            entity.SetSchoolDetails(request.Governorate, request.City, request.PrincipalName);
             if (request.CardDetails is { } card)
-                entity.SetCardDetails(card.Governorate, card.SpecialistClinic, card.Hospital, card.PrincipalName, card.InsuranceBranchManager);
+                entity.SetCardDetails(card.SpecialistClinic, card.Hospital, card.InsuranceBranchManager);
 
             await _unitOfWork.SaveChangesAsync();
 

@@ -33,6 +33,7 @@ namespace SchoolManager.ExamsHomework.Application
             var exam = await _examRepository.GetByIdAsync(command.ExamId);
             if (exam is null)
                 return null;
+            exam.EnsureResultsEditable();
 
             // A second final: scores only for the students who failed its Final
             if (exam.ExamType == ExamType.SecondFinal)
@@ -103,8 +104,9 @@ namespace SchoolManager.ExamsHomework.Application
                 }
             }
 
-            // One notification per student, for their parents (Notification service, through Kafka; saved with the results)
-            foreach (var (studentId, score, isCorrection) in notify)
+            // One notification per student, for their parents (Notification service, through Kafka; saved with the results).
+            // A result that needs approval is announced when it is approved.
+            foreach (var (studentId, score, isCorrection) in exam.NeedsResultApproval ? new() : notify)
             {
                 _outbox.Enqueue(Topics.ExamsExamResultSaved, exam.Id.ToString(), new ExamResultSavedIntegrationEvent
                 {

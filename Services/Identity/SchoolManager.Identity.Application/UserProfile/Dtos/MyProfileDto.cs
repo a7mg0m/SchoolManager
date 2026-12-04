@@ -17,6 +17,8 @@ namespace SchoolManager.Identity.Application
         public Guid? EmployeeId { get; set; }
         public Guid? TeacherId { get; set; }
         public Guid? ParentId { get; set; }
+        /// <summary>A student's own login: the student (the parent features are limited to them)</summary>
+        public Guid? StudentId { get; set; }
         public Guid? BusId { get; set; }
 
         public string FirstName { get; set; } = string.Empty;

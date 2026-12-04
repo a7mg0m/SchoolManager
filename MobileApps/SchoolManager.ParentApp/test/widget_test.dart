@@ -21,6 +21,7 @@ import 'package:smart_school_parent/core/theme/theme_controller.dart';
 
 import 'package:smart_school_parent/features/children/children_service.dart';
 import 'package:smart_school_parent/features/school/school_info_screen.dart';
+import 'package:smart_school_parent/features/school/school_location_map.dart';
 import 'package:smart_school_parent/features/school/school_info_service.dart';
 import 'package:smart_school_parent/features/events/events_screen.dart';
 import 'package:smart_school_parent/features/events/events_service.dart';
@@ -740,7 +741,7 @@ void main() {
     await tester.tap(find.text('عن المدرسة'));
     await tester.pumpAndSettle();
 
-    expect(find.text('مدرسة النور'), findsOneWidget);
+    expect(find.text('مدرسة النور'), findsWidgets);
     expect(find.text('Al Noor School'), findsOneWidget);
     expect(find.text('0223456789'), findsOneWidget);
     expect(find.text('info@alnoor.edu'), findsOneWidget);
@@ -750,10 +751,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('album-slide-0')),
       300,
-      scrollable: find
-          .descendant(
-              of: find.byType(ListView), matching: find.byType(Scrollable))
-          .first,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('1 من 2'), findsOneWidget);
 
@@ -897,7 +895,7 @@ void main() {
 
     expect(find.text('موقع المدرسة'), findsOneWidget);
     expect(find.byKey(const ValueKey('school-pin')), findsOneWidget);
-    expect(find.text('الاتجاهات'), findsOneWidget);
+    expect(find.descendant(of: find.byType(SchoolLocationCard), matching: find.text('الاتجاهات')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('school-map-preview')));
     await tester.pumpAndSettle();
@@ -977,6 +975,8 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
     expect(find.text('اللغة'), findsOneWidget);
+    await tester.ensureVisible(find.text('English'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
@@ -996,6 +996,8 @@ void main() {
 
     // Back to Arabic
     await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('العربية'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
@@ -1043,7 +1045,7 @@ void main() {
     // Tap: About the school
     await tester.tap(header);
     await tester.pumpAndSettle();
-    expect(find.text('عن المدرسة'), findsOneWidget);
+    expect(find.byType(SchoolInfoScreen), findsOneWidget);
   });
 
   testWidgets('Home header keeps the school icon when there is no logo',

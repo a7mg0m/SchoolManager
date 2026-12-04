@@ -1,0 +1,110 @@
+<div class="container-fluid">
+  <a routerLink="/exam/exams" class="btn btn-link px-0 mb-2"><i class="pe-7s-angle-left"></i> {{ 'committees.backToExams' | translate }}</a>
+
+  @if (isLoading()) {
+    <div class="text-center py-5"><span class="spinner-border"></span></div>
+  }
+  @if (successKey(); as key) {
+    <div class="alert alert-success alert-dismissible py-2">{{ key | translate: successParams() }}
+      <button type="button" class="btn-close" (click)="successKey.set(null)"></button></div>
+  }
+  @if (errorKey(); as key) {
+    <div class="alert alert-danger py-2">{{ key | translate }}</div>
+  }
+
+  @if (overview(); as o) {
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        <h4 class="mb-0">{{ subjectName(o.subjectId) }}</h4>
+        <span class="badge bg-danger">{{ typeKey(o.examType) | translate }}</span>
+        <span>{{ gradeName(o.gradeId) }}</span>
+        <span dir="ltr">{{ o.examDate }} · {{ time(o.startTime) }} - {{ time(o.endTime) }}</span>
+        @if (o.isResultApproved) { <span class="badge bg-success">{{ 'committees.approved' | translate }}</span> }
+      </div>
+    </div>
+
+    <!-- Copy proctors from another exam -->
+    <div class="card mb-3" *appCan="'edit'; route: '/exam/committees'">
+      <div class="card-body row g-2 align-items-end">
+        <div class="col-md-8">
+          <label class="form-label" for="copyFrom">{{ 'committees.copyFrom' | translate }}</label>
+          <select id="copyFrom" class="form-select" [(ngModel)]="copyFrom">
+            <option value="">{{ 'common.chooseOne' | translate }}</option>
+            @for (e of otherExams(); track e.id) { <option [value]="e.id">{{ examLabel(e) }}</option> }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <button class="btn btn-outline-primary" (click)="copy()" [disabled]="isBusy() || !copyFrom">{{ 'committees.copy' | translate }}</button>
+        </div>
+      </div>
+    </div>
+
+    @if (o.committees.length === 0) {
+      <div class="alert alert-info">{{ 'committees.noCommitteesForExam' | translate }}</div>
+    }
+    <div class="row g-3">
+      @for (c of o.committees; track c.committeeId) {
+        <div class="col-xl-6">
+          <div class="card">
+            <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+              <div>
+                <strong>{{ 'committees.committee' | translate }} {{ c.committeeNumber }}</strong>
+                <small class="text-muted ms-2">{{ c.location }} · {{ c.schoolName }}</small>
+              </div>
+              <button class="btn btn-sm btn-primary" (click)="openSheet(c.committeeId)"><i class="pe-7s-note2"></i> {{ 'committees.attendanceSheet' | translate }}</button>
+            </div>
+            <div class="card-body">
+              <div class="d-flex flex-wrap gap-2 mb-3 small">
+                <span class="badge bg-light text-dark border">{{ 'committees.students' | translate }}: {{ c.studentCount }}</span>
+                <span class="badge bg-success">{{ 'committees.status.present' | translate }}: {{ c.present }}</span>
+                <span class="badge bg-warning text-dark">{{ 'committees.status.late' | translate }}: {{ c.late }}</span>
+                <span class="badge bg-danger">{{ 'committees.status.absent' | translate }}: {{ c.absent }}</span>
+                <span class="badge bg-secondary">{{ 'committees.status.excused' | translate }}: {{ c.excused }}</span>
+              </div>
+              <h6>{{ 'committees.proctors' | translate }}</h6>
+              @for (p of c.proctors; track p.id) {
+                <div class="d-flex align-items-center gap-2 border rounded px-2 py-1 mb-1">
+                  <span class="badge" [class.bg-primary]="p.role === roles.Head" [class.bg-secondary]="p.role !== roles.Head">
+                    {{ (p.role === roles.Head ? 'committees.roleHead' : 'committees.roleProctor') | translate }}</span>
+                  <span class="flex-grow-1">{{ p.proctorName }}</span>
+                  <small class="text-muted">{{ (p.proctorType === types.Teacher ? 'committees.teacher' : 'committees.employee') | translate }}</small>
+                  <button class="btn btn-sm btn-link text-danger" *appCan="'edit'; route: '/exam/committees'" (click)="removeProctor(p.id)" [disabled]="isBusy()"
+                          [title]="'committees.removeProctor' | translate"><i class="pe-7s-trash"></i></button>
+                </div>
+              } @empty {
+                <p class="text-muted small">{{ 'committees.noProctors' | translate }}</p>
+              }
+
+              @if (addingTo() === c.committeeId) {
+                <div class="border rounded p-2 mt-2 bg-light">
+                  <div class="btn-group btn-group-sm mb-2" role="group">
+                    <button class="btn" [class.btn-primary]="proctorType() === types.Teacher" [class.btn-outline-primary]="proctorType() !== types.Teacher"
+                            (click)="chooseType(types.Teacher)">{{ 'committees.teacher' | translate }}</button>
+                    <button class="btn" [class.btn-primary]="proctorType() === types.Employee" [class.btn-outline-primary]="proctorType() !== types.Employee"
+                            (click)="chooseType(types.Employee)">{{ 'committees.employee' | translate }}</button>
+                  </div>
+                  <input type="search" class="form-control form-control-sm mb-1" [placeholder]="'common.search' | translate"
+                         [value]="personSearch()" (input)="personSearch.set($any($event.target).value)" />
+                  <select class="form-select form-select-sm mb-1" size="6" [(ngModel)]="personId" [attr.aria-label]="'committees.proctor' | translate">
+                    @for (p of visiblePeople(); track p.id) { <option [value]="p.id">{{ name(p) }}</option> }
+                  </select>
+                  <div class="d-flex gap-2">
+                    <select class="form-select form-select-sm" [(ngModel)]="role" [attr.aria-label]="'committees.role' | translate">
+                      <option [ngValue]="roles.Head">{{ 'committees.roleHead' | translate }}</option>
+                      <option [ngValue]="roles.Proctor">{{ 'committees.roleProctor' | translate }}</option>
+                    </select>
+                    <button class="btn btn-sm btn-success" (click)="addProctor()" [disabled]="isBusy() || !personId">{{ 'common.add' | translate }}</button>
+                    <button class="btn btn-sm btn-secondary" (click)="addingTo.set(null)">{{ 'common.cancel' | translate }}</button>
+                  </div>
+                </div>
+              } @else {
+                <button class="btn btn-sm btn-outline-primary mt-2" *appCan="'edit'; route: '/exam/committees'" (click)="startAdding(c)">
+                  <i class="pe-7s-plus"></i> {{ 'committees.addProctor' | translate }}</button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

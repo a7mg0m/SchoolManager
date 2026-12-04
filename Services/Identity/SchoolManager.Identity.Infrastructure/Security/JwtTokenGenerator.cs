@@ -36,6 +36,8 @@ namespace SchoolManager.Identity.Infrastructure
                 claims.Add(new Claim(AppClaimTypes.TeacherId, teacherId.ToString()));
             if (profile?.ParentId is Guid parentId)
                 claims.Add(new Claim(AppClaimTypes.ParentId, parentId.ToString()));
+            if (profile?.StudentId is Guid studentId)
+                claims.Add(new Claim(AppClaimTypes.StudentId, studentId.ToString()));
             if (profile?.BusId is Guid busId)
                 claims.Add(new Claim(AppClaimTypes.BusId, busId.ToString()));
 

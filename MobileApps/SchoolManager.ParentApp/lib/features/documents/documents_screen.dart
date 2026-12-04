@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/auth/auth_service.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/live/live_refresh.dart';
 import '../../core/theme/app_theme.dart';
@@ -142,7 +143,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> with LiveRefreshMixin
               _insuranceCard(),
               _card(DocumentKind.personalImage, Icons.account_circle_rounded, tr('الصورة الشخصية', 'Personal image')),
               _card(DocumentKind.birthCertificate, Icons.description_rounded, tr('شهادة الميلاد', 'Birth certificate')),
-              _card(DocumentKind.parentNationalId, Icons.badge_rounded, tr('بطاقة هوية ولي الأمر', 'Parent national ID')),
+              // The parent's ID is not shown to a student
+              if (!(AuthService.instance.session?.isStudent ?? false))
+                _card(DocumentKind.parentNationalId, Icons.badge_rounded, tr('بطاقة هوية ولي الأمر', 'Parent national ID')),
             ],
           ],
         ),
@@ -207,6 +210,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> with LiveRefreshMixin
                 builder: (context, _) => HealthInsuranceCard(
                   insurance: insurance,
                   studentName: widget.child.name,
+                  gradeName: widget.child.gradeName,
+                  sectionName: widget.child.sectionName,
                   // Not a picture the school has removed
                   photo: _find(DocumentKind.personalImage) == null ? null : ChildPhotos.instance.of(widget.child.id),
                   logo: _logo,

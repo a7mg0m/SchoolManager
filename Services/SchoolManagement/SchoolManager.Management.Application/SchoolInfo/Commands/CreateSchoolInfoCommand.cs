@@ -11,6 +11,9 @@ namespace SchoolManager.Management.Application
         byte[]? Logo,
         double? Latitude = null,
         double? Longitude = null,
-        SchoolCardDetailsDto? CardDetails = null
+        SchoolCardDetailsDto? CardDetails = null,
+        string? Governorate = null,
+        string? City = null,
+        string? PrincipalName = null
     ) : ICommand<Guid>;
 }

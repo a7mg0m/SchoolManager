@@ -8,6 +8,9 @@ namespace BuildingBlocks.Messaging
 
         /// <summary>Parent created / updated / deleted in the Management service (key = parent id).</summary>
         public const string ManagementParents = "management.parents";
+
+        /// <summary>A student's own login created / updated / deleted in the Management service (key = student id).</summary>
+        public const string ManagementStudents = "management.students";
         /// <summary>Bus fee of a student assigned / changed / ended in the Attendance service (key = bus assignment id).</summary>
         public const string AttendanceBusFees = "attendance.bus-fees";
 

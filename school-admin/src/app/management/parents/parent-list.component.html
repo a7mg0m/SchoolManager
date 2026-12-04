@@ -251,7 +251,7 @@
 
 <!-- Delete Confirmation Modal -->
 <ng-template #deleteModal let-modal>
-  <div class="modal-header">
+  <div class="modal-header confirm-modal">
     <h4 class="modal-title">{{ 'parents.deleteParent' | translate }}</h4>
     <button type="button" class="btn-close" aria-label="Close" (click)="cancelDelete()" [disabled]="isDeleting()"></button>
   </div>

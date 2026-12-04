@@ -5,6 +5,7 @@ using SchoolManager.ExamsHomework.Application;
 
 namespace SchoolManager.ExamsHomework.API.Controllers
 {
+    [StaffOnly]
     [Route("api/exam-result")]
     public class ExamResultsController : ApiControllerBase
     {
@@ -47,6 +48,7 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             return Ok(new ApiResponse { data = result });
         }
 
+        [RequirePermission("/exam/exams", PermissionAction.Edit)]
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CreateExamResultDto dto, CancellationToken cancellationToken)
         {
@@ -57,14 +59,22 @@ namespace SchoolManager.ExamsHomework.API.Controllers
                 return BadRequest(new ApiResponse(400, "ScoreInvalid"));
 
             var command = new CreateExamResultCommand(dto.ExamId, dto.StudentId, dto.Score);
-            var id = await _mediator.Send(command, cancellationToken);
-            return Ok(new ApiResponse { InsertedId = id.ToString() });
+            try
+            {
+                var id = await _mediator.Send(command, cancellationToken);
+                return Ok(new ApiResponse { InsertedId = id.ToString() });
+            }
+            catch (SchoolManager.ExamsHomework.Domain.DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
         }
 
         /// <summary>
         /// Save the results of one exam for many students at once.
         /// Score = null removes the student's existing result.
         /// </summary>
+        [RequirePermission("/exam/exams", PermissionAction.Edit)]
         [HttpPost("save-bulk")]
         public async Task<IActionResult> SaveBulk([FromBody] SaveExamResultsDto dto, CancellationToken cancellationToken)
         {
@@ -96,12 +106,17 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             {
                 return BadRequest(new ApiResponse(400, ex.Code));
             }
+            catch (SchoolManager.ExamsHomework.Domain.DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
             if (summary is null)
                 return NotFound(new ApiResponse(404, "ExamNotFound"));
 
             return Ok(new ApiResponse { message = "Saved Successfully", data = summary });
         }
 
+        [RequirePermission("/exam/exams", PermissionAction.Edit)]
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] UpdateExamResultCommand command, CancellationToken cancellationToken)
         {
@@ -114,7 +129,14 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             if (!IsValidScore(command.Score, exam.Weight))
                 return BadRequest(new ApiResponse(400, "ScoreInvalid"));
 
-            await _mediator.Send(command, cancellationToken);
+            try
+            {
+                await _mediator.Send(command, cancellationToken);
+            }
+            catch (SchoolManager.ExamsHomework.Domain.DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
             return Ok(new ApiResponse { message = "Updated Successfully" });
         }
 
@@ -122,10 +144,18 @@ namespace SchoolManager.ExamsHomework.API.Controllers
         private static bool IsValidScore(double score, double weight)
             => double.IsFinite(score) && score >= 0 && score <= weight;
 
+        [RequirePermission("/exam/exams", PermissionAction.Edit, OrAction = PermissionAction.Delete)]
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
-            await _mediator.Send(new DeleteExamResultCommand(id), cancellationToken);
+            try
+            {
+                await _mediator.Send(new DeleteExamResultCommand(id), cancellationToken);
+            }
+            catch (SchoolManager.ExamsHomework.Domain.DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
             return Ok(new ApiResponse { message = "Deleted Successfully" });
         }
     }

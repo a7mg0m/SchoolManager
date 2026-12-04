@@ -35,7 +35,11 @@ namespace SchoolManager.Management.API.Controllers
             if (_currentUser.ParentId is not Guid parentId)
                 return Forbidden("NotAParent");
 
-            return Ok(new ApiResponse { data = await _mediator.Send(new GetFamilyDocumentsQuery(parentId, ActiveOnly: true), cancellationToken) });
+            var documents = await _mediator.Send(new GetFamilyDocumentsQuery(parentId, ActiveOnly: true), cancellationToken);
+            // A student's own login: their own documents only
+            if (_currentUser.StudentId is Guid me)
+                documents = documents.Where(d => d.OwnerId == me).ToList();
+            return Ok(new ApiResponse { data = documents });
         }
 
         /// <summary>Staff: the documents of a parent and all their students</summary>
@@ -106,8 +110,11 @@ namespace SchoolManager.Management.API.Controllers
         private async Task<bool> CanSeeAsync(Guid documentId, CancellationToken cancellationToken)
         {
             if (_currentUser.IsStaff) return true;
-            return _currentUser.ParentId is Guid parentId
-                && await _mediator.Send(new CanParentSeeDocumentQuery(parentId, documentId), cancellationToken);
+            if (_currentUser.ParentId is not Guid parentId) return false;
+            if (_currentUser.StudentId is Guid me)
+                return (await _mediator.Send(new GetFamilyDocumentsQuery(parentId, ActiveOnly: true), cancellationToken))
+                    .Any(d => d.Id == documentId && d.OwnerId == me);
+            return await _mediator.Send(new CanParentSeeDocumentQuery(parentId, documentId), cancellationToken);
         }
 
         private async Task<IActionResult> SendFileAsync(Guid id, CancellationToken cancellationToken)

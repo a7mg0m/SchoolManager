@@ -22,6 +22,9 @@ namespace SchoolManager.Management.Domain
         /// </summary>
         Task<List<Student>> GetByIdsWithParentAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 
+        /// <summary>Students matching the filter, read-only, nothing else loaded (lookups for other services)</summary>
+        Task<List<Student>> GetLookupAsync(System.Linq.Expressions.Expression<Func<Student, bool>> filter, CancellationToken cancellationToken = default);
+
         /// <summary>One student with their Stage, Grade and Section loaded (read-only); null when unknown.</summary>
         Task<Student?> GetByIdWithAcademicInfoAsync(Guid id, CancellationToken cancellationToken = default);
     }

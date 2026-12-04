@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, computed, inject } from '@angular/core';
+import { DialogService } from '../../core/dialog/dialog.service';
 import { AcademicContextService } from '../../core/services/academic-context.service';
 import { Router } from '@angular/router';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
@@ -11,6 +12,9 @@ import { SectionService } from '../../core/services/section.service';
 import { SubjectService } from '../../core/services/subject.service';
 import { LanguageService } from '../../ThemeOptions/store/language.service';
 import { Exam, ExamType, EXAM_TYPES } from '../../core/models/exam.model';
+import { isGradeWide } from '../../core/models/exam-committee.model';
+import { committeeErrorKey } from '../../core/services/exam-committee.service';
+import { TranslateService } from '@ngx-translate/core';
 import { Grade } from '../../core/models/grade.model';
 import { Stage } from '../../core/models/stage.model';
 
@@ -27,6 +31,8 @@ import { Subject as SchoolSubject } from '../../core/models/subject.model';
   templateUrl: './exam-list.component.html',
 })
 export class ExamListComponent implements OnInit, OnDestroy {
+  private readonly dialog = inject(DialogService);
+
   exams = signal<Exam[]>([]);
   isLoading = signal(false);
   isDeleting = signal(false);
@@ -90,9 +96,41 @@ export class ExamListComponent implements OnInit, OnDestroy {
     private languageService: LanguageService,
     private router: Router,
     private modalService: NgbModal,
-    public academic: AcademicContextService
+    public academic: AcademicContextService,
+    private translate: TranslateService
   ) {
     this.academic.load();
+  }
+
+  readonly isGradeWide = isGradeWide;
+  readonly isApproving = signal(false);
+
+  openCommittees(exam: Exam): void {
+    this.router.navigate(['/exam/exams', exam.id, 'committees']);
+  }
+
+  /** Approve / withdraw the result of a Midterm / Final (parents see it only when approved) */
+  async toggleApproval(exam: Exam): Promise<void> {
+    const approve = !exam.isResultApproved;
+    const ok = await this.dialog.confirmKey(approve ? 'committees.confirmApprove' : 'committees.confirmUnapprove', undefined, {
+      tone: approve ? 'success' : 'warning',
+      confirmKey: approve ? 'committees.approve' : 'committees.unapprove'
+    });
+    if (!ok) return;
+    this.isApproving.set(true);
+    this.successMessage.set(null);
+    this.errorMessage.set(null);
+    (approve ? this.examService.approveResult(exam.id) : this.examService.unapproveResult(exam.id)).subscribe({
+      next: () => {
+        this.isApproving.set(false);
+        this.exams.update(list => list.map(e => e.id === exam.id ? { ...e, isResultApproved: approve } : e));
+        this.successMessage.set(this.translate.instant(approve ? 'committees.resultApproved' : 'committees.resultUnapproved'));
+      },
+      error: e => {
+        this.isApproving.set(false);
+        this.errorMessage.set(this.translate.instant(committeeErrorKey(e)));
+      }
+    });
   }
 
   ngOnInit(): void {

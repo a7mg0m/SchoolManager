@@ -17,6 +17,7 @@ import '../trips/trip_service.dart';
 import '../trips/trip_widgets.dart';
 import '../../core/live/live_refresh.dart';
 import '../../core/widgets/paged.dart';
+import '../../core/widgets/app_menu_sheet.dart';
 import '../feedback/feedback_screen.dart';
 
 /// Driver home: today's trips of the bus (start / finish), all trips, and the account (profile, language, theme)
@@ -582,141 +583,128 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
     );
   }
 
+  /// "More": the same simple menu as the other apps, with the bus route
   Widget _moreTab() {
     final palette = context.palette;
     final bus = _bus;
     final image = _profile?.image;
-    return ListView(
+    final session = AuthService.instance.session;
+    final email = session?.email ?? '';
+    return AppMenuBody(
       padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          elevation: 0,
-          color: palette.card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: palette.line)),
-          child: ListTile(
-            key: const ValueKey('edit-profile'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            leading: CircleAvatar(
-              radius: 24,
-              backgroundColor: AppTheme.blue.withValues(alpha: .12),
-              backgroundImage: image != null ? MemoryImage(image) : null,
-              child: image == null ? const Icon(Icons.person_rounded, color: AppTheme.blue) : null,
-            ),
-            title: Text(_name, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(tr('تعديل الملف الشخصي وكلمة المرور', 'Edit profile and password')),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: _editProfile,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          elevation: 0,
-          color: palette.card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: palette.line)),
-          child: ListTile(
+      content: AppMenuContent(
+        name: _name,
+        subtitle: email.isNotEmpty && !email.toLowerCase().endsWith('.local') ? email : session?.loginName,
+        role: tr('سائق', 'Driver'),
+        avatar: image != null ? MemoryImage(image) : null,
+        onEditProfile: _editProfile,
+        actions: [
+          MenuAction(
             key: const ValueKey('menu-feedback'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            leading: CircleAvatar(
-              radius: 24,
-              backgroundColor: AppTheme.blue.withValues(alpha: .12),
-              child: const Icon(Icons.forum_rounded, color: AppTheme.blue),
-            ),
-            title: Text(tr('الشكاوى والمقترحات', 'Complaints & suggestions'), style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply')),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            icon: Icons.forum_rounded,
+            title: tr('الشكاوى والمقترحات', 'Complaints & suggestions'),
+            subtitle: tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply'),
+            colors: const [Color(0xFFE0457B)],
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => FeedbackScreen(senderName: _name, onSessionExpired: _logout),
             )),
           ),
-        ),
-        if (bus != null && bus.stops.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Card(
-            elevation: 0,
-            color: palette.card,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: palette.line)),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(tr('خط السير', 'Route'), style: TextStyle(fontWeight: FontWeight.bold, color: palette.ink)),
-                  if (bus.routeName.isNotEmpty) Text(bus.routeName, style: TextStyle(color: palette.muted)),
-                  const SizedBox(height: 10),
-                  for (var i = 0; i < bus.stops.length; i++)
-                    Row(
-                      children: [
-                        Column(
+        ],
+        settings: [
+          MenuSetting(
+            icon: Icons.palette_rounded,
+            title: tr('المظهر', 'Appearance'),
+            color: const Color(0xFF8957E5),
+            child: ValueListenableBuilder<ThemeMode>(
+              valueListenable: ThemeController.instance,
+              builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), label: Text(tr('فاتح', 'Light'))),
+                  ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), label: Text(tr('داكن', 'Dark'))),
+                  ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), label: Text(tr('تلقائي', 'Auto'))),
+                ],
+                selected: {mode},
+                onSelectionChanged: (s) => ThemeController.instance.setMode(s.first),
+              ),
+            ),
+          ),
+          MenuSetting(
+            icon: Icons.translate_rounded,
+            title: tr('اللغة', 'Language'),
+            color: const Color(0xFFF08C00),
+            child: const LanguageSwitch(),
+          ),
+        ],
+      ),
+      extra: [
+        // The bus route: its stops in order
+        if (bus != null && bus.stops.isNotEmpty)
+          Container(
+            key: const ValueKey('menu-route'),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: palette.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: palette.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(color: AppTheme.blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)),
+                      child: const Icon(Icons.route_rounded, color: AppTheme.blue, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tr('خط السير', 'Route'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: palette.ink)),
+                          if (bus.routeName.isNotEmpty) Text(bus.routeName, style: TextStyle(fontSize: 12.5, color: palette.muted)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < bus.stops.length; i++)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 36,
+                        child: Column(
                           children: [
                             Container(
-                              width: 24,
-                              height: 24,
+                              width: 22,
+                              height: 22,
                               alignment: Alignment.center,
                               decoration: const BoxDecoration(color: AppTheme.blue, shape: BoxShape.circle),
                               child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
-                            if (i < bus.stops.length - 1) Container(width: 2, height: 18, color: AppTheme.blue.withValues(alpha: .3)),
+                            if (i < bus.stops.length - 1) Container(width: 2, height: 16, color: AppTheme.blue.withValues(alpha: .3)),
                           ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(bottom: i < bus.stops.length - 1 ? 18 : 0),
-                            child: Text(bus.stops[i].name, style: TextStyle(color: palette.ink)),
-                          ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(top: 2, bottom: i < bus.stops.length - 1 ? 16 : 0),
+                          child: Text(bus.stops[i].name, style: TextStyle(color: palette.ink)),
                         ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Card(
-          elevation: 0,
-          color: palette.card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: palette.line)),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tr('اللغة', 'Language'), style: TextStyle(fontWeight: FontWeight.bold, color: palette.ink)),
-                const SizedBox(height: 8),
-                const LanguageSwitch(),
-                const SizedBox(height: 16),
-                Text(tr('المظهر', 'Appearance'), style: TextStyle(fontWeight: FontWeight.bold, color: palette.ink)),
-                const SizedBox(height: 8),
-                ValueListenableBuilder<ThemeMode>(
-                  valueListenable: ThemeController.instance,
-                  builder: (context, mode, _) => SegmentedButton<ThemeMode>(
-                    segments: [
-                      ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), label: Text(tr('فاتح', 'Light'))),
-                      ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), label: Text(tr('داكن', 'Dark'))),
-                      ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), label: Text(tr('تلقائي', 'Auto'))),
+                      ),
                     ],
-                    selected: {mode},
-                    onSelectionChanged: (s) => ThemeController.instance.setMode(s.first),
                   ),
-                ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const ValueKey('logout'),
-          onPressed: _logout,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFFC0392B),
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-          icon: const Icon(Icons.logout_rounded),
-          label: Text(tr('تسجيل الخروج', 'Sign out')),
-        ),
       ],
+      onSignOut: () => _logout(),
     );
   }
 }

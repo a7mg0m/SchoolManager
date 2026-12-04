@@ -17,6 +17,7 @@ namespace SchoolManager.Management.Application
             var students = await _repository.GetByParentWithAcademicInfoAsync(request.ParentId, cancellationToken);
 
             return students
+                .Where(s => request.StudentId is null || s.Id == request.StudentId)
                 .OrderBy(s => s.DateOfBirth) // oldest child first
                 .Select(s => new ChildDto
                 {

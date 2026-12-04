@@ -19,6 +19,7 @@ namespace SchoolManager.Management.Infrastructure
             builder.Property(x => x.Latitude);
             builder.Property(x => x.Longitude);
             builder.Property(x => x.Governorate).HasMaxLength(SchoolInfo.MaxGovernorateLength);
+            builder.Property(x => x.City).HasMaxLength(SchoolInfo.MaxCityLength);
             builder.Property(x => x.SpecialistClinic).HasMaxLength(SchoolInfo.MaxCardDetailLength);
             builder.Property(x => x.Hospital).HasMaxLength(SchoolInfo.MaxCardDetailLength);
             builder.Property(x => x.PrincipalName).HasMaxLength(SchoolInfo.MaxCardDetailLength);

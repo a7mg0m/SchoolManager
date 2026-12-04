@@ -23,5 +23,7 @@ namespace SchoolManager.Management.Application
         public string SectionNameEn { get; set; } = string.Empty;
         public string GradeNameAr { get; set; } = string.Empty;
         public string GradeNameEn { get; set; } = string.Empty;
+        /// <summary>The student has their own login (parent app): the teacher can chat with them directly</summary>
+        public bool HasLogin { get; set; }
     }
 }

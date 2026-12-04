@@ -18,8 +18,25 @@ namespace SchoolManager.Financial.Infrastructure
             builder.Property(x => x.WaivedAmount).HasColumnType("decimal(18,2)");
             builder.Property(x => x.WaiveReason).HasMaxLength(StudentFee.MaxWaiveReasonLength);
 
+            // A student's fees (of a year), and the fees of a year (lists, reports)
+            builder.HasIndex(x => new { x.StudentId, x.AcademicYearId });
+            builder.HasIndex(x => x.AcademicYearId);
+
             // Bus fee: one student fee per bus assignment (the Kafka handler relies on it to stay idempotent)
             builder.HasIndex(x => x.BusAssignmentId).IsUnique().HasFilter("[BusAssignmentId] IS NOT NULL");
+
+            // The fees it was made of (loaded with the student fee)
+            builder.OwnsMany(x => x.Items, item =>
+            {
+                item.ToTable("StudentFeeItems");
+                item.WithOwner().HasForeignKey("StudentFeeId");
+                item.Property<int>("Id");
+                item.HasKey("Id");
+                item.Property(i => i.FeeId).IsRequired();
+                item.Property(i => i.Amount).HasColumnType("decimal(18,2)");
+                item.HasIndex(i => i.FeeId);
+            });
+            builder.Navigation(x => x.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.Ignore(x => x.NetAmount);
             builder.Ignore(x => x.Balance);

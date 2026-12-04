@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/app_menu_sheet.dart';
 import '../../core/academic_year/academic_year_controller.dart';
 import '../../core/academic_year/academic_year_picker.dart';
 import '../../core/auth/auth_service.dart';
@@ -32,6 +33,7 @@ import '../timetable/teacher_timetable_service.dart';
 import '../../core/live/live_refresh.dart';
 import '../feedback/feedback_screen.dart';
 import '../documents/documents_screen.dart';
+import '../committees/committee_screens.dart';
 
 /// Teacher home: greeting, the important notice and the teacher services; the bottom bar stays on every page.
 class HomeScreen extends StatefulWidget {
@@ -908,147 +910,95 @@ class _HomeScreenState extends State<HomeScreen> with LiveRefreshMixin {
     );
   }
 
-  /// "More": account, edit profile, about the school, appearance, language, sign out
+  /// "More": the profile card, the services as colourful tiles, the settings and sign out
   void _showMoreMenu() {
     final session = AuthService.instance.session;
-    showModalBottomSheet<void>(
+    final email = session?.email ?? '';
+    showAppMenu(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (session != null)
-                ListTile(
-                  leading: const Icon(Icons.account_circle_rounded, color: AppTheme.blue),
-                  title: Text(profile?.displayName ?? session.displayName,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text((session.email ?? '').isNotEmpty && !session.email!.toLowerCase().endsWith('.local')
-                      ? session.email!
-                      : session.loginName),
-                ),
-              ListTile(
-                leading: const Icon(Icons.manage_accounts_rounded, color: AppTheme.blue),
-                title: Text(tr('تعديل الملف الشخصي', 'Edit profile')),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openEditProfile();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.school_rounded, color: AppTheme.blue),
-                title: Text(tr('عن المدرسة', 'About the school')),
-                subtitle: Text(tr('بيانات المدرسة وألبوم الصور', 'School details and photo album')),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openSchoolInfo();
-                },
-              ),
-              ListTile(
-                key: const ValueKey('menu-documents'),
-                leading: const Icon(Icons.folder_shared_rounded, color: AppTheme.blue),
-                title: Text(tr('مستنداتي', 'My documents')),
-                subtitle: Text(tr('بطاقة الهوية والشهادات', 'National ID and certificates')),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _nav.push(MaterialPageRoute(builder: (_) => DocumentsScreen(onSessionExpired: _logout)));
-                },
-              ),
-              ListTile(
-                key: const ValueKey('menu-feedback'),
-                leading: const Icon(Icons.forum_rounded, color: AppTheme.blue),
-                title: Text(tr('الشكاوى والمقترحات', 'Complaints & suggestions')),
-                subtitle: Text(tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply')),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => FeedbackScreen(
-                      senderName: session?.displayName ?? '',
-                      academicYearId: AcademicYearController.instance.selectedId,
-                      onSessionExpired: _logout,
-                    ),
-                  ));
-                },
-              ),
-              // Light / dark / auto (follows the phone); saved on the device
-              ValueListenableBuilder<ThemeMode>(
-                valueListenable: ThemeController.instance,
-                builder: (_, mode, __) => _settingRow(
-                  Icons.palette_rounded,
-                  tr('المظهر', 'Appearance'),
-                  SegmentedButton<ThemeMode>(
-                    key: const ValueKey('theme-mode'),
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                          value: ThemeMode.light,
-                          icon: const Icon(Icons.light_mode_rounded),
-                          label: Text(tr('فاتح', 'Light'))),
-                      ButtonSegment(
-                          value: ThemeMode.dark,
-                          icon: const Icon(Icons.dark_mode_rounded),
-                          label: Text(tr('داكن', 'Dark'))),
-                      ButtonSegment(
-                          value: ThemeMode.system,
-                          icon: const Icon(Icons.brightness_auto_rounded),
-                          label: Text(tr('تلقائي', 'Auto'))),
-                    ],
-                    selected: {mode},
-                    onSelectionChanged: (s) => ThemeController.instance.setMode(s.first),
-                  ),
-                ),
-              ),
-              // Academic year (default: the current one); saved on the device
-              _settingRow(
-                Icons.date_range_rounded,
-                tr('السنة الدراسية', 'Academic year'),
-                const AcademicYearPicker(),
-              ),
-              // Arabic / English; saved on the device
-              ValueListenableBuilder<Locale>(
-                valueListenable: AppLanguage.instance,
-                builder: (_, __, ___) => _settingRow(
-                  Icons.translate_rounded,
-                  tr('اللغة', 'Language'),
-                  const LanguageSwitch(key: ValueKey('app-language')),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.logout_rounded, color: Color(0xFFD93025)),
-                title: Text(tr('تسجيل الخروج', 'Sign out'), style: const TextStyle(color: Color(0xFFD93025))),
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  await _logout();
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
+      content: () => AppMenuContent(
+      name: profile?.displayName ?? session?.displayName ?? '',
+      subtitle: email.isNotEmpty && !email.toLowerCase().endsWith('.local') ? email : session?.loginName,
+      role: (profile?.jobLevel.isNotEmpty ?? false) ? profile!.jobLevel : tr('معلم', 'Teacher'),
+      onEditProfile: _openEditProfile,
+      actions: [
+        MenuAction(
+          key: const ValueKey('menu-school'),
+          icon: Icons.school_rounded,
+          title: tr('عن المدرسة', 'About the school'),
+          subtitle: tr('بيانات المدرسة وألبوم الصور', 'School details and photo album'),
+          colors: const [Color(0xFF2B8CF0), Color(0xFF1265C8)],
+          onTap: _openSchoolInfo,
+        ),
+        MenuAction(
+          key: const ValueKey('menu-committees'),
+          icon: Icons.meeting_room_rounded,
+          title: tr('لجاني', 'My committees'),
+          subtitle: tr('لجان نصف العام والنهائي وكشف الحضور', 'Midterm / Final committees and attendance'),
+          colors: const [Color(0xFF9B6BFF), Color(0xFF6A3FD8)],
+          onTap: () => _nav.push(MaterialPageRoute(builder: (_) => MyCommitteesScreen(onSessionExpired: _logout))),
+        ),
+        MenuAction(
+          key: const ValueKey('menu-documents'),
+          icon: Icons.folder_shared_rounded,
+          title: tr('مستنداتي', 'My documents'),
+          subtitle: tr('بطاقة الهوية والشهادات', 'National ID and certificates'),
+          colors: const [Color(0xFF13A86B), Color(0xFF0E7C55)],
+          onTap: () => _nav.push(MaterialPageRoute(builder: (_) => DocumentsScreen(onSessionExpired: _logout))),
+        ),
+        MenuAction(
+          key: const ValueKey('menu-feedback'),
+          icon: Icons.forum_rounded,
+          title: tr('الشكاوى والمقترحات', 'Complaints & suggestions'),
+          subtitle: tr('أرسل شكوى أو اقتراحاً وتابع الرد', 'Send a complaint or suggestion and follow the reply'),
+          colors: const [Color(0xFFFF8A5B), Color(0xFFE0457B)],
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => FeedbackScreen(
+              senderName: session?.displayName ?? '',
+              academicYearId: AcademicYearController.instance.selectedId,
+              onSessionExpired: _logout,
+            ),
+          )),
+        ),
+      ],
+      settings: [
+        // Light / dark / auto (follows the phone); saved on the device
+        MenuSetting(
+          icon: Icons.palette_rounded,
+          title: tr('المظهر', 'Appearance'),
+          color: const Color(0xFF8957E5),
+          child: ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeController.instance,
+            builder: (_, mode, __) => SegmentedButton<ThemeMode>(
+              key: const ValueKey('theme-mode'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_rounded), label: Text(tr('فاتح', 'Light'))),
+                ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_rounded), label: Text(tr('داكن', 'Dark'))),
+                ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_rounded), label: Text(tr('تلقائي', 'Auto'))),
+              ],
+              selected: {mode},
+              onSelectionChanged: (s) => ThemeController.instance.setMode(s.first),
+            ),
           ),
         ),
+        // Academic year the data is shown for (default: the current one); saved on the device
+        MenuSetting(
+          icon: Icons.date_range_rounded,
+          title: tr('السنة الدراسية', 'Academic year'),
+          color: const Color(0xFF0FA5A5),
+          child: const AcademicYearPicker(),
+        ),
+        // Arabic / English; saved on the device
+        MenuSetting(
+          icon: Icons.translate_rounded,
+          title: tr('اللغة', 'Language'),
+          color: const Color(0xFFF08C00),
+          child: const LanguageSwitch(key: ValueKey('app-language')),
+        ),
+      ],
       ),
-    );
-  }
-
-  /// A menu setting: icon and title, the choice under them
-  Widget _settingRow(IconData icon, String title, Widget choice) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: AppTheme.blue),
-              const SizedBox(width: 16),
-              Text(title, style: const TextStyle(fontSize: 16)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(width: double.infinity, child: choice),
-        ],
-      ),
+      onSignOut: () => _logout(),
     );
   }
 }

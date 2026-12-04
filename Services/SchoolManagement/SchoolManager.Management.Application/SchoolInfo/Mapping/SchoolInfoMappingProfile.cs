@@ -16,7 +16,10 @@ namespace SchoolManager.Management.Application
                     src.Logo,
                     src.Latitude,
                     src.Longitude,
-                    src.CardDetails));
+                    src.CardDetails,
+                    src.Governorate,
+                    src.City,
+                    src.PrincipalName));
 
             CreateMap<UpdateSchoolInfoDto, UpdateSchoolInfoCommand>()
                 .ConstructUsing(src => new UpdateSchoolInfoCommand(
@@ -29,7 +32,10 @@ namespace SchoolManager.Management.Application
                     src.Logo,
                     src.Latitude,
                     src.Longitude,
-                    src.CardDetails));
+                    src.CardDetails,
+                    src.Governorate,
+                    src.City,
+                    src.PrincipalName));
 
             CreateMap<Domain.SchoolInfo, SchoolCardDetailsDto>();
 

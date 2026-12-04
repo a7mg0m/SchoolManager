@@ -324,6 +324,10 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -491,6 +495,10 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                     b.Property<double?>("Latitude")
                         .HasColumnType("float");
 
+                    b.Property<string>("LoginName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<double?>("Longitude")
                         .HasColumnType("float");
 
@@ -530,6 +538,10 @@ namespace SchoolManager.Management.Infrastructure.Persistence.Migrations
                     b.HasIndex("AcademicYearId");
 
                     b.HasIndex("GradeId");
+
+                    b.HasIndex("LoginName")
+                        .IsUnique()
+                        .HasFilter("[LoginName] IS NOT NULL");
 
                     b.HasIndex("NationalId")
                         .IsUnique();

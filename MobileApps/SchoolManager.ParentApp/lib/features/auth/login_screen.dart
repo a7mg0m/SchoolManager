@@ -104,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      tr('سجّل دخولك لمتابعة أبنائك', 'Sign in to follow your children'),
+                      tr('سجّل دخولك بحساب ولي الأمر أو الطالب', 'Sign in with the parent or student account'),
                       style: TextStyle(color: Colors.white.withValues(alpha: .85), fontSize: 14),
                     ),
                     const SizedBox(height: 26),

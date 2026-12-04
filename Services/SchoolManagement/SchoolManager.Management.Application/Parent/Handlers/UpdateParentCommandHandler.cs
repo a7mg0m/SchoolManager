@@ -46,6 +46,12 @@ namespace SchoolManager.Management.Application
 			var loginName = await ParentAccount.ValidateLoginNameAsync(request.LoginName, entity.Id, _repository);
 			var passwordHash = ParentAccount.HashPassword(request.Password, required: false);
 			entity.SetLoginName(loginName);
+			if (await StudentAccount.UsedByStudentAsync(loginName, _studentRepository))
+				throw new ParentAccountException(ParentAccount.LoginNameExists);
+
+			// Students' own logins (parent app)
+			var takenLogins = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { loginName };
+			var studentAccounts = new List<StudentAccountIntegrationEvent>();
 
 			entity.Update(
 				new NameLocalized(request.FullNameAr, request.FullNameEn),
@@ -67,6 +73,8 @@ namespace SchoolManager.Management.Application
             var documentFiles = await _documents.RemoveAsync(removedStudents.Select(s => s.Id).ToList(), cancellationToken);
             foreach (var removed in removedStudents)
             {
+                if (removed.LoginName is not null)
+                    studentAccounts.Add(StudentAccount.Deleted(removed.Id, _currentUser.UserId));
                 entity.Students.Remove(removed);
                 _studentRepository.Remove(removed);
             }
@@ -81,7 +89,7 @@ namespace SchoolManager.Management.Application
                 {
                     existing.Update(
                         new NameLocalized(s.FullNameAr, s.FullNameEn),
-                        s.PhoneNumber,
+                        s.PhoneNumber ?? string.Empty,
                         s.Email,
                         s.Address,
                         grade.StageId,
@@ -90,6 +98,8 @@ namespace SchoolManager.Management.Application
                         s.AcademicYearId,
                         NewAudit());
                     // The home location is not changed here: parents set it in their app (my-children/{studentId}/location)
+                    if (await StudentAccount.ApplyAsync(existing, entity, s, takenLogins, _repository, _studentRepository, _currentUser.UserId) is { } changed)
+                        studentAccounts.Add(changed);
                 }
                 else
                 {
@@ -98,7 +108,7 @@ namespace SchoolManager.Management.Application
                         s.DateOfBirth,
                         s.NationalId,
                         s.Gender,
-                        s.PhoneNumber,
+                        s.PhoneNumber ?? string.Empty,
                         s.Email,
                         s.Address,
                         grade.StageId,
@@ -109,11 +119,15 @@ namespace SchoolManager.Management.Application
                         NewAudit());
                     student.SetLocation(s.Latitude, s.Longitude);
                     await _studentRepository.AddAsync(student);
+                    if (await StudentAccount.ApplyAsync(student, entity, s, takenLogins, _repository, _studentRepository, _currentUser.UserId) is { } created)
+                        studentAccounts.Add(created);
                 }
             }
 
 			_outbox.Enqueue(Topics.ManagementParents, entity.Id.ToString(),
 				ParentEventFactory.From(entity, ParentChangeType.Updated, _currentUser.UserId, passwordHash));
+			foreach (var account in studentAccounts)
+				_outbox.Enqueue(Topics.ManagementStudents, account.StudentId.ToString(), account);
 
 			await _unitOfWork.SaveChangesAsync();
 			_files.DeleteFiles(documentFiles);

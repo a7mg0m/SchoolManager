@@ -13,6 +13,11 @@ namespace SchoolManager.Management.Application
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
 
+        /// <summary>Where the school is and who runs it (shown in the apps and on the insurance cards)</summary>
+        public string? Governorate { get; set; }
+        public string? City { get; set; }
+        public string? PrincipalName { get; set; }
+
         /// <summary>Insurance card details (optional)</summary>
         public SchoolCardDetailsDto? CardDetails { get; set; }
     }

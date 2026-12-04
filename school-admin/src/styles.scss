@@ -659,3 +659,549 @@ body {
     flex: 1 1 100%;
   }
 }
+
+/* ============================================
+   PHONES AND SMALL TABLETS (< 992px)
+   One set of rules for the menu: it slides in from the side (right in Arabic, left in English) over the page,
+   under the header (so the header's close button stays usable), with a dark overlay behind it.
+   ============================================ */
+@media (max-width: 991.98px) {
+  .app-container .app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    width: min(300px, 85vw) !important;
+    min-width: 0 !important;
+    padding-top: 60px !important; /* the header */
+    z-index: 24 !important;
+    transition: transform .3s ease, visibility .3s !important;
+    visibility: hidden;
+  }
+
+  [dir="ltr"] .app-container .app-sidebar {
+    left: 0 !important;
+    right: auto !important;
+    transform: translateX(-105%) !important;
+  }
+
+  [dir="rtl"] .app-container .app-sidebar {
+    right: 0 !important;
+    left: auto !important;
+    transform: translateX(105%) !important;
+  }
+
+  .app-container.closed-sidebar-md.closed-sidebar-open .app-sidebar {
+    transform: translateX(0) !important;
+    visibility: visible;
+    box-shadow: 0 0 40px rgba(0, 0, 0, .25) !important;
+  }
+
+  .app-container .app-sidebar .app-sidebar-content,
+  .app-container .app-sidebar .app-sidebar-scroll {
+    height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-container .sidebar-menu-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 23 !important;
+    background: rgba(0, 0, 0, .4) !important;
+  }
+
+  .app-container .app-main__outer {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .app-container .app-main__inner {
+    padding: 16px !important;
+  }
+}
+
+/* Phones: the header's "more" panel (academic year, semester, search, notifications, language, account)
+   is a card under the header, with everything wrapped onto lines instead of cut off */
+@media (max-width: 991.98px) {
+  .app-container .app-header .app-header__content {
+    position: fixed !important;
+    top: 68px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: calc(100dvh - 84px);
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px !important;
+    border-radius: 18px !important;
+    background: #fff !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .2) !important;
+    z-index: 26;
+  }
+
+  .app-container .app-header .app-header__content .app-header-left,
+  .app-container .app-header .app-header__content .app-header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* The desktop "narrow menu" button means nothing on a phone */
+  .app-container .app-header .app-header__content .app-header-left > .hamburger {
+    display: none;
+  }
+
+  .app-container .app-header .academic-context {
+    width: 100%;
+    margin: 0 !important;
+  }
+
+  .app-container .app-header .academic-context .form-select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* Phones: on the white "more" panel, the header's white-on-green controls get dark text */
+@media (max-width: 991.98px) {
+  .app-container .app-header .app-header__content .form-select {
+    color: #212529 !important;
+    background-color: #f8f9fa !important;
+    border: 1px solid #dee2e6 !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  }
+
+  .app-container .app-header .app-header__content .search-input {
+    color: #212529 !important;
+  }
+
+  .app-container .app-header .app-header__content .search-input::placeholder {
+    color: #6c757d !important;
+  }
+
+  .app-container .app-header .app-header__content .search-icon {
+    background-color: #f1f3f5 !important;
+  }
+
+  .app-container .app-header .app-header__content .lang-btn:not(.active) {
+    color: #495057 !important;
+  }
+
+  .app-container .app-header .app-header__content .dropdown-toggle {
+    color: #212529 !important;
+  }
+}
+
+/* ============================================
+   FORMS
+   ============================================ */
+
+/* The row with Save / Cancel stays visible at the bottom of the screen on long forms */
+.form-actions-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 16px !important;
+  margin-left: -16px;
+  margin-right: -16px;
+  background: rgba(255, 255, 255, .96);
+  border-top: 1px solid #e9ecef;
+  backdrop-filter: blur(4px);
+  border-radius: 0 0 14px 14px;
+}
+
+/* Translated file picker (FilePickerDirective) */
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 6px;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.file-picker__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker.is-invalid {
+  border-color: #dc3545;
+}
+
+.form-control.visually-hidden:focus + .file-picker,
+.file-picker:focus-within {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+}
+
+/* ============================================
+   DIALOGS (DialogService): replaces the browser's confirm() / alert()
+   ============================================ */
+.app-dialog-window .modal-dialog {
+  max-width: 420px;
+  box-shadow: none; /* the theme shadows .modal-dialog, which is full height when centred */
+}
+
+.app-dialog-window .modal-content {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+}
+
+.app-dialog {
+  --tone: var(--bs-primary, #059669);
+  position: relative;
+  padding: 28px 24px 22px;
+  text-align: center;
+
+  &[data-tone="danger"] { --tone: #dc3545; }
+  &[data-tone="warning"] { --tone: #f59f00; }
+  &[data-tone="success"] { --tone: #198754; }
+
+  &__close {
+    position: absolute;
+    top: 14px;
+    inset-inline-end: 14px;
+  }
+
+  &__icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+  }
+
+  &__title {
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  &__message {
+    color: #6c757d;
+    margin-bottom: 22px;
+    white-space: pre-line;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+
+    .btn {
+      min-width: 120px;
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-weight: 600;
+    }
+  }
+}
+
+/* ============================================
+   DELETE POP-UPS: each page's delete modal looks like the dialog (DialogService):
+   centred, a red trash icon, the title and message centred, rounded buttons.
+   The page's template has class="modal-header confirm-modal".
+   ============================================ */
+.modal-dialog:has(.modal-header.confirm-modal) {
+  max-width: 420px;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  min-height: calc(100% - 3.5rem);
+}
+
+.modal-content:has(> .modal-header.confirm-modal) {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+  text-align: center;
+
+  > .modal-header {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    border: 0;
+    padding: 28px 24px 4px;
+    background: none !important; /* the theme tints modal headers */
+
+    &::before {
+      content: '';
+      width: 64px;
+      height: 64px;
+      margin-bottom: 14px;
+      border-radius: 50%;
+      background: rgba(220, 53, 69, .12) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc3545' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'/%3e%3c/svg%3e") center / 30px no-repeat;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .btn-close {
+      position: absolute;
+      top: 14px;
+      inset-inline-end: 14px;
+      margin: 0;
+
+      /* focused when the pop-up opens: no ring unless reached with the keyboard */
+      &:focus:not(:focus-visible) {
+        box-shadow: none;
+      }
+    }
+  }
+
+  > .modal-body {
+    padding: 8px 24px 0;
+    color: #6c757d;
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  > .modal-footer {
+    border: 0;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 24px 22px;
+
+    .btn {
+      min-width: 120px;
+      margin: 0;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .btn-secondary {
+      color: #212529;
+      background: #f8f9fa;
+      border-color: #f1f3f5;
+    }
+  }
+}
+
+/* ============================================
+   STUDENT FEES POP-UPS (payment / waive / restore): the dialog look, a summary and quick choices
+   ============================================ */
+.fee-modal-window .modal-dialog {
+  max-width: 480px;
+  box-shadow: none;
+}
+
+.fee-modal-window .modal-content {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+}
+
+.fee-modal {
+  --tone: #198754;
+  position: relative;
+  padding: 26px 24px 22px;
+
+  &[data-tone="warning"] { --tone: #f08c00; }
+  &[data-tone="primary"] { --tone: var(--bs-primary, #059669); } /* the theme's primary, like its buttons */
+
+  &__close {
+    position: absolute;
+    top: 14px;
+    inset-inline-end: 14px;
+
+    &:focus:not(:focus-visible) { box-shadow: none; }
+  }
+
+  &__head {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  &__icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+  }
+
+  &__title {
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  &__sub {
+    color: #6c757d;
+    font-size: .9rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 22px;
+
+    .btn {
+      min-width: 130px;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+  }
+}
+
+.fee-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+
+  > div {
+    padding: 10px 8px;
+    border-radius: 14px;
+    background: #f8f9fa;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  span {
+    font-size: .78rem;
+    color: #6c757d;
+  }
+
+  strong {
+    font-size: 1.05rem;
+    direction: ltr;
+  }
+
+  &__main {
+    background: color-mix(in srgb, var(--tone) 10%, #fff) !important;
+    border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+
+    strong { color: var(--tone); }
+  }
+
+  &--single {
+    grid-template-columns: 1fr;
+
+    strong { font-size: 1.5rem; }
+  }
+}
+
+.fee-progress {
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: #e9ecef;
+  overflow: hidden;
+
+  &__bar {
+    height: 100%;
+    border-radius: 8px;
+    background: #198754;
+    transition: width .3s;
+  }
+
+  &__label {
+    margin-top: 4px;
+    font-size: .78rem;
+    color: #6c757d;
+    text-align: center;
+  }
+}
+
+.fee-amount .form-control {
+  font-size: 1.4rem;
+}
+
+.fee-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 10px;
+
+  &--start {
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+
+  .btn {
+    border-radius: 20px;
+    padding: 4px 12px;
+    color: #495057;
+    background: #f1f3f5;
+    border: 1px solid transparent;
+
+    &.active,
+    &:hover {
+      color: var(--tone);
+      background: color-mix(in srgb, var(--tone) 10%, #fff);
+      border-color: color-mix(in srgb, var(--tone) 35%, transparent);
+    }
+  }
+}
+
+.fee-after {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 600;
+  color: #495057;
+  background: #f8f9fa;
+
+  &--done {
+    color: #198754;
+    background: rgba(25, 135, 84, .08);
+  }
+}
+
+.fee-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: .88rem;
+  color: #7a4a00;
+  background: rgba(240, 140, 0, .08);
+
+  i { font-size: 1.3rem; }
+
+  &--plain {
+    color: #495057;
+    background: #f8f9fa;
+  }
+}

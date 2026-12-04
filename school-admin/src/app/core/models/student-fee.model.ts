@@ -78,6 +78,8 @@ export interface StudentFee {
   waivedAt: string | null;
   /** Set for a bus fee (created from a bus assignment) */
   busAssignmentId?: string | null;
+  /** The grade / school fees it was made of (empty for a bus fee or an older student fee) */
+  feeIds?: string[];
 }
 
 /** A payment applied to a student fee, with its date (GET /api/student-fee/payments) */
@@ -124,6 +126,8 @@ export interface AssignStudentFeesRequest {
   discountAmount: number;
   /** ISO date-time */
   dueDate: string;
+  /** A percentage of each student's own total (0..100), used instead of discountAmount */
+  discountPercent?: number | null;
 }
 
 /** Response of POST /api/student-fee/assign: ids of the created student fees */

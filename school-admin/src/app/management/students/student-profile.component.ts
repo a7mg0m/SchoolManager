@@ -345,6 +345,15 @@ export class StudentProfileComponent implements OnInit, OnDestroy {
     return this.localized(this.sectionMap().get(id));
   }
 
+  /** Arabic name whatever the page language (the printed card is always Arabic) */
+  arabicGradeName(id: string): string | null {
+    return this.gradeMap().get(id)?.nameAr || null;
+  }
+
+  arabicSectionName(id: string): string | null {
+    return id ? this.sectionMap().get(id)?.nameAr || null : null;
+  }
+
   academicYearName(id: string): string {
     return this.academicYearMap().get(id)?.name || '-';
   }

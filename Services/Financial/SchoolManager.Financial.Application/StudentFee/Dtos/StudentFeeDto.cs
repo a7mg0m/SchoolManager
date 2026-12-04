@@ -22,5 +22,8 @@ namespace SchoolManager.Financial.Application
         public decimal WaivedAmount { get; set; }
         public string? WaiveReason { get; set; }
         public DateTime? WaivedAt { get; set; }
+
+        /// <summary>The grade / school fees it was made of (empty for a bus fee or an older student fee)</summary>
+        public List<Guid> FeeIds { get; set; } = new();
     }
 }

@@ -1,7 +1,15 @@
 namespace BuildingBlocks
 {
     /// <summary>What an employee group may do on a page (the same flags as the admin site's appCan)</summary>
-    public enum PermissionAction { View, Add, Edit, Delete }
+    public enum PermissionAction
+    {
+        /// <summary>No action (RequirePermissionAttribute.OrAction not set)</summary>
+        None = -1,
+        View,
+        Add,
+        Edit,
+        Delete
+    }
 
     public enum PermissionResult
     {

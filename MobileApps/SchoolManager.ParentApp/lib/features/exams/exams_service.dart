@@ -63,6 +63,7 @@ class ChildExam {
     this.isPassed,
     this.percentage,
     this.answerModelUrl,
+    this.resultPending = false,
   });
 
   final String id;
@@ -95,6 +96,12 @@ class ChildExam {
 
   bool get hasResult => score != null;
 
+  /// Midterm / Final: the school has not approved the results yet (the score is hidden until then)
+  final bool resultPending;
+
+  /// Midterm / Final / Second final: sat in exam committees with seat numbers
+  bool get hasCommittee => kind == ExamKind.midTerm || kind == ExamKind.finalExam || kind == ExamKind.secondFinal;
+
   /// The exam has not finished yet (today before it ends, or a later day)
   bool isUpcoming(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
@@ -122,6 +129,27 @@ class ChildExam {
       isPassed: json['isPassed'] as bool?,
       percentage: _num(json['percentage']),
       answerModelUrl: (json['answerModelUrl'] as String?)?.trim().isNotEmpty == true ? (json['answerModelUrl'] as String).trim() : null,
+      resultPending: json['resultPending'] == true,
+    );
+  }
+}
+
+/// The child's exam committee and seat number for the year (GET /api/exam-committee/my-child/{studentId})
+class ChildCommittee {
+  const ChildCommittee({required this.number, this.seatNumber, this.location = '', this.schoolName = ''});
+
+  final int number;
+  final int? seatNumber;
+  final String location;
+  final String schoolName;
+
+  static ChildCommittee? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    return ChildCommittee(
+      number: (json['committeeNumber'] as num?)?.toInt() ?? 0,
+      seatNumber: (json['seatNumber'] as num?)?.toInt(),
+      location: '${json['location'] ?? ''}'.trim(),
+      schoolName: '${json['schoolName'] ?? ''}'.trim(),
     );
   }
 }
@@ -177,6 +205,26 @@ class ExamsService {
       return data.whereType<Map<String, dynamic>>().map(ChildExam.fromJson).toList();
     } catch (_) {
       throw ExamsException(tr('استجابة غير متوقعة من الخادم.', 'Unexpected response from the server.'));
+    }
+  }
+}
+
+extension ChildCommitteeApi on ExamsService {
+  /// Null when the child is in no committee this year, or it could not be loaded (the exams still show)
+  Future<ChildCommittee?> getChildCommittee(String studentId) async {
+    final session = AuthService.instance.session;
+    if (session == null || session.isExpired) return null;
+    try {
+      final response = await http.get(
+        AcademicYearController.instance.withYear(
+            Uri.parse('${AppConfig.apiBaseUrl}/api/exam-committee/my-child/${Uri.encodeComponent(studentId)}')),
+        headers: {'Accept': 'application/json', 'Authorization': 'Bearer ${session.token}'},
+      ).timeout(AppConfig.requestTimeout);
+      if (response.statusCode != 200) return null;
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      return ChildCommittee.fromJson(body is Map<String, dynamic> ? body['data'] : null);
+    } catch (_) {
+      return null;
     }
   }
 }

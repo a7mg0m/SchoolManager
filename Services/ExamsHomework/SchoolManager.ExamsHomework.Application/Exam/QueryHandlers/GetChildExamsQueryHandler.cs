@@ -11,11 +11,16 @@ namespace SchoolManager.ExamsHomework.Application
             var exams = await repository.GetForStudentAsync(
                 child.AcademicYearId, child.GradeId, child.SectionId ?? Guid.Empty, child.Id, cancellationToken);
 
-            // A second final is for the child only when they failed its Final
+            // Parents (not teachers) see Midterm / Final results only once approved
+            var forFamily = !query.AnswerModelAlways;
+            bool Hidden(Exam e) => forFamily && !e.IsResultVisibleToFamily;
+
+            // A second final is for the child only when they failed its Final (parents: only once that Final is approved)
             bool Concerns(Exam e)
             {
                 if (e.ExamType != ExamType.SecondFinal) return true;
                 var original = exams.FirstOrDefault(x => x.Id == e.OriginalExamId);
+                if (original is null || Hidden(original)) return false;
                 var result = original?.ExamResults.FirstOrDefault(r => r.StudentId == child.Id);
                 return original is not null && result is not null && !original.IsPassed(result.Score);
             }
@@ -27,7 +32,7 @@ namespace SchoolManager.ExamsHomework.Application
                 .OrderBy(e => e.ExamDate).ThenBy(e => e.StartTime)
                 .Select(e =>
                 {
-                    var result = e.ExamResults.FirstOrDefault(r => r.StudentId == child.Id);
+                    var result = Hidden(e) ? null : e.ExamResults.FirstOrDefault(r => r.StudentId == child.Id);
                     query.SubjectNames.TryGetValue(e.SubjectId, out var subject);
                     return new ChildExamDto
                     {
@@ -43,6 +48,7 @@ namespace SchoolManager.ExamsHomework.Application
                         Duration = e.Duration,
                         Weight = e.Weight,
                         SuccessScore = e.SuccessScore,
+                        ResultPending = e.NeedsResultApproval && !e.IsResultApproved,
                         // A parent sees the answer model once the child's result is out
                         AnswerModelUrl = query.AnswerModelAlways || result is not null ? e.AnswerModelUrl : null,
                         Score = result?.Score,

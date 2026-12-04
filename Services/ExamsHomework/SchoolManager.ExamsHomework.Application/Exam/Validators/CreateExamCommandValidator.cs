@@ -11,6 +11,9 @@ namespace SchoolManager.ExamsHomework.Application
             RuleFor(x => x.StageId).NotEmpty().WithMessage("StageRequired");
             RuleFor(x => x.AcademicYearId).NotEmpty().WithMessage("AcademicYearRequired");
             RuleFor(x => x.SemesterId).NotEmpty().WithMessage("SemesterRequired");
+            // Midterm / Final / Second final: one exam for the whole grade
+            RuleFor(x => x.SectionId).Must(s => s is null || s == Guid.Empty)
+                .When(x => Domain.Exam.IsGradeWide(x.ExamType)).WithMessage("SectionNotAllowed");
         }
     }
 }

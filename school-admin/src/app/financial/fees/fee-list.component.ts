@@ -7,7 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 import { FeeService } from '../../core/services/fee.service';
 import { GradeService } from '../../core/services/grade.service';
 import { LanguageService } from '../../ThemeOptions/store/language.service';
-import { Fee, FeeType, FEE_TYPES } from '../../core/models/fee.model';
+import { Fee, FeeType, FEE_TYPES, feeTypeLook } from '../../core/models/fee.model';
 import { Stage } from '../../core/models/stage.model';
 import { Grade } from '../../core/models/grade.model';
 
@@ -107,6 +107,81 @@ export class FeeListComponent implements OnInit, OnDestroy {
       })
       .sort((a, b) => a.stageName.localeCompare(b.stageName) || a.gradeName.localeCompare(b.gradeName));
   });
+
+  /** Fees of the header's academic year (before the other filters) */
+  yearFees = computed(() => {
+    const yearId = this.academic.yearId();
+    return this.fees().filter(f => !yearId || !f.academicYearId || f.academicYearId === yearId);
+  });
+
+  /** Overview of the year */
+  stats = computed(() => {
+    const fees = this.yearFees();
+    return {
+      count: fees.length,
+      gradesWith: new Set(fees.map(f => f.gradeId)).size,
+      mandatory: fees.filter(f => f.isMandatory).length,
+      optional: fees.filter(f => !f.isMandatory).length
+    };
+  });
+
+  /** Active grades (of the chosen stage) without any fee this year */
+  gradesWithout = computed(() => {
+    const withFees = new Set(this.yearFees().map(f => f.gradeId));
+    const stageId = this.stageFilter();
+    const stageOrder = new Map(this.stages().map((s, i) => [s.id, i]));
+    return this.grades()
+      .filter(g => g.isActive !== false && !withFees.has(g.id) && (!stageId || g.stageId === stageId) && stageOrder.has(g.stageId))
+      // the school's order of stages and grades (as the API lists them)
+      .sort((a, b) => (stageOrder.get(a.stageId)! - stageOrder.get(b.stageId)!) || this.grades().indexOf(a) - this.grades().indexOf(b));
+  });
+
+  readonly showMissing = signal(false);
+
+  /** Grade cards opened by the user (all folded at first) */
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
+
+  toggleGroup(gradeId: string): void {
+    this.expanded.update(set => {
+      const next = new Set(set);
+      if (!next.delete(gradeId)) next.add(gradeId);
+      return next;
+    });
+  }
+
+  setAllCollapsed(collapsed: boolean): void {
+    this.expanded.set(collapsed ? new Set() : new Set(this.groups().map(g => g.gradeId)));
+  }
+
+  /** Fees of each type with the other filters (null: all types) */
+  typeCount(type: FeeType | null): number {
+    const yearId = this.academic.yearId();
+    const term = this.searchTerm().trim().toLowerCase();
+    const stageId = this.stageFilter();
+    const gradeId = this.gradeFilter();
+    const mandatory = this.mandatoryFilter();
+    const gradeById = new Map(this.grades().map(g => [g.id, g]));
+    return this.fees().filter(f =>
+      (!yearId || !f.academicYearId || f.academicYearId === yearId) &&
+      (!gradeId || f.gradeId === gradeId) &&
+      (!stageId || gradeById.get(f.gradeId)?.stageId === stageId) &&
+      (mandatory !== 'mandatory' || f.isMandatory) && (mandatory !== 'optional' || !f.isMandatory) &&
+      (!term || f.name.toLowerCase().includes(term)) &&
+      (type === null || f.type === type)).length;
+  }
+
+  typeLook(type: FeeType) {
+    return feeTypeLook(type);
+  }
+
+  stageNameOf(stageId: string): string {
+    return this.localized(this.stages().find(s => s.id === stageId));
+  }
+
+  /** The assign page with this grade already chosen */
+  navigateToAssign(gradeId: string): void {
+    this.router.navigate(['/financial/student-fees/assign'], { queryParams: { gradeId } });
+  }
 
   hasActiveFilters = computed(() =>
     !!(this.searchTerm() || this.stageFilter() || this.gradeFilter() || this.typeFilter() !== '' || this.mandatoryFilter())

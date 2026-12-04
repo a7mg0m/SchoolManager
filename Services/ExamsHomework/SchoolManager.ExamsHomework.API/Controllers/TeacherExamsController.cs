@@ -259,7 +259,15 @@ namespace SchoolManager.ExamsHomework.API.Controllers
                 && results.Any(r => r.Score is not null && !eligible.Contains(r.StudentId)))
                 return BadRequest(new ApiResponse(400, SecondFinal.NotEligible));
 
-            var summary = await _mediator.Send(new SaveExamResultsCommand(id, results), cancellationToken);
+            SaveExamResultsSummary? summary;
+            try
+            {
+                summary = await _mediator.Send(new SaveExamResultsCommand(id, results), cancellationToken);
+            }
+            catch (DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
             if (summary is null)
                 return NotFound(new ApiResponse(404, "ExamNotFound"));
             return Ok(new ApiResponse { message = "Saved Successfully", data = summary });

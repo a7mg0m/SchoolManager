@@ -19,7 +19,8 @@ namespace SchoolManager.ExamsHomework.Application
         double Weight,
         double SuccessScore,
         Dictionary<Guid, double> Scores,
-        PromotionSecondFinalDto? SecondFinal);
+        PromotionSecondFinalDto? SecondFinal,
+        bool IsResultApproved = false);
 
     /// <summary>The Final exams (with their second finals) of a grade in an academic year: what promotion is decided on</summary>
     public record GetPromotionFinalsQuery(Guid AcademicYearId, Guid GradeId) : IQuery<List<PromotionFinalDto>>;
@@ -42,7 +43,8 @@ namespace SchoolManager.ExamsHomework.Application
                     seconds.TryGetValue(e.Id, out var second);
                     return new PromotionFinalDto(
                         e.Id, e.SubjectId, e.SectionId, e.SemesterId, e.ExamDate, e.Weight, e.SuccessScore, ScoresOf(e),
-                        second is null ? null : new PromotionSecondFinalDto(second.Id, second.ExamDate, second.Weight, second.SuccessScore, ScoresOf(second)));
+                        second is null ? null : new PromotionSecondFinalDto(second.Id, second.ExamDate, second.Weight, second.SuccessScore, ScoresOf(second)),
+                        e.IsResultApproved);
                 })
                 .ToList();
         }

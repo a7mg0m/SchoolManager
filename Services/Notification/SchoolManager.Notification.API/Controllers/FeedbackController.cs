@@ -16,7 +16,8 @@ namespace SchoolManager.Notification.API.Controllers
     {
         /// <summary>Which app user is calling (null: not a parent / teacher / driver)</summary>
         private (FeedbackSenderType Type, Guid Id)? Sender =>
-            CurrentParentId is Guid p ? (FeedbackSenderType.Parent, p)
+            CurrentStudentId is Guid s ? (FeedbackSenderType.Student, s)
+            : CurrentParentId is Guid p ? (FeedbackSenderType.Parent, p)
             : CurrentTeacherId is Guid t ? (FeedbackSenderType.Teacher, t)
             : CurrentBusId is Guid b ? (FeedbackSenderType.Driver, b)
             : null;
@@ -41,6 +42,10 @@ namespace SchoolManager.Notification.API.Controllers
                 if (children is null) return StatusCode(StatusCodes.Status503ServiceUnavailable, new ApiResponse(503, "ManagementUnavailable"));
                 if (children.All(c => c.Id != studentId)) return NotFound(new ApiResponse(404, "StudentNotFound"));
             }
+
+            // A student writes about themself
+            if (type == FeedbackSenderType.Student)
+                dto.StudentId = id;
 
             var result = await mediator.Send(new SubmitFeedbackCommand(dto, type, id, CurrentUserId), cancellationToken);
             return Ok(new ApiResponse { data = result, message = "Created Successfully" });

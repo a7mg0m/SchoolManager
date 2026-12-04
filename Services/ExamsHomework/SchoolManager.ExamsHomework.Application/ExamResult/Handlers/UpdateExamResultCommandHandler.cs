@@ -12,8 +12,11 @@ namespace SchoolManager.ExamsHomework.Application
 
         private readonly ICurrentUserService _currentUser;
 
-        public UpdateExamResultCommandHandler(ICurrentUserService currentUser, IExamResultRepository repository, IUnitOfWork unitOfWork)
+        private readonly IExamRepository _exams;
+
+        public UpdateExamResultCommandHandler(ICurrentUserService currentUser, IExamResultRepository repository, IUnitOfWork unitOfWork, IExamRepository exams)
         {
+            _exams = exams;
             _currentUser = currentUser;
             _repository = repository;
             _unitOfWork = unitOfWork;
@@ -23,6 +26,7 @@ namespace SchoolManager.ExamsHomework.Application
         {
             var entity = await _repository.GetByIdAsync(command.Id)
                 ?? throw new KeyNotFoundException($"ExamResult {command.Id} not found");
+            (await _exams.GetByIdAsync(entity.ExamId))?.EnsureResultsEditable();
 
             entity.UpdateScore(
                 command.StudentId,

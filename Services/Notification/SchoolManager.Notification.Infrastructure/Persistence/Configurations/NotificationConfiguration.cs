@@ -8,7 +8,8 @@ namespace SchoolManager.Notification.Infrastructure
     {
         public void Configure(EntityTypeBuilder<Domain.Notification> builder)
         {
-            builder.HasIndex(x => x.AcademicYearId);
+            // The newest notifications of a year (apps' notification pages): year, then date
+            builder.HasIndex(x => new { x.AcademicYearId, x.SentOn });
             builder.ToTable("Notifications");
             builder.HasKey(x => x.Id);
 

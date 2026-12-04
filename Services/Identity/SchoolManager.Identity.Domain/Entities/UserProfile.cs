@@ -29,6 +29,9 @@ namespace SchoolManager.Identity.Domain
         /// <summary>Bus (Attendance service) whose driver the user is, or null. For drivers it equals the user id.</summary>
         public Guid? BusId { get; private set; }
 
+        /// <summary>Student (Management service) whose own login this is, or null. Equals the user id; ParentId is the student's parent.</summary>
+        public Guid? StudentId { get; private set; }
+
         private UserProfile()
         {
         }
@@ -65,6 +68,9 @@ namespace SchoolManager.Identity.Domain
 
         /// <summary>Links (or with null unlinks) the bus whose driver this user is.</summary>
         public void LinkBus(Guid? busId) => BusId = Normalize(busId);
+
+        /// <summary>Links (or with null unlinks) the student whose own login this is.</summary>
+        public void LinkStudent(Guid? studentId) => StudentId = Normalize(studentId);
 
         private static Guid? Normalize(Guid? id) => id is Guid value && value != Guid.Empty ? value : null;
     }

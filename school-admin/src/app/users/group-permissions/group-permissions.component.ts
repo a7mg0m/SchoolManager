@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, computed, inject } from '@angular/core';
+import { DialogService } from '../../core/dialog/dialog.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { GroupPermissionService } from '../../core/services/group-permission.service';
@@ -39,6 +40,8 @@ const NO_FLAGS: PermissionFlags = { canView: false, canAdd: false, canEdit: fals
   templateUrl: './group-permissions.component.html',
 })
 export class GroupPermissionsComponent implements OnInit, OnDestroy {
+  private readonly dialog = inject(DialogService);
+
   readonly keys = PERMISSION_KEYS;
   readonly keyLabels: Record<PermissionKey, string> = {
     canView: 'groupPermissions.view',
@@ -236,11 +239,13 @@ export class GroupPermissionsComponent implements OnInit, OnDestroy {
   // Group selection
   // ---------------------------------------------------------------------------
 
-  onGroupChange(event: Event): void {
+  async onGroupChange(event: Event): Promise<void> {
     const select = event.target as HTMLSelectElement;
     const groupId = select.value;
 
-    if (this.changesCount() > 0 && !window.confirm(this.translate.instant('groupPermissions.confirmDiscard'))) {
+    if (this.changesCount() > 0 && !(await this.dialog.confirmKey('groupPermissions.confirmDiscard', undefined, {
+      tone: 'warning', title: this.translate.instant('dialog.unsavedTitle'), confirmKey: 'dialog.discard', cancelKey: 'dialog.stay'
+    }))) {
       select.value = this.selectedGroupId(); // stay on the current group
       return;
     }

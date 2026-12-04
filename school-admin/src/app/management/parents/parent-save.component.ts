@@ -64,7 +64,19 @@ const ACCOUNT_ERROR_KEYS: Record<string, string> = {
   LoginNameTooLong: 'parents.loginNameMaxLength',
   LoginNameExists: 'parents.loginNameExists',
   PasswordRequired: 'parents.passwordRequired',
-  PasswordTooShort: 'parents.passwordMinLength'
+  PasswordTooShort: 'parents.passwordMinLength',
+  StudentLoginNameTooShort: 'parents.studentAccount.loginNameMinLength',
+  StudentLoginNameTooLong: 'parents.loginNameMaxLength',
+  StudentLoginNameExists: 'parents.studentAccount.loginNameExists',
+  StudentPasswordRequired: 'parents.studentAccount.passwordRequired',
+  StudentPasswordTooShort: 'parents.passwordMinLength'
+};
+
+/** A student's own login: a new one needs a password */
+const studentPasswordNeeded: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+  const login = (group.get('loginName')?.value ?? '').trim();
+  const had = !!group.get('hadLogin')?.value;
+  return login && !had && !group.get('password')?.value ? { studentPasswordRequired: true } : null;
 };
 
 /**
@@ -281,16 +293,21 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
       dateOfBirth: [student?.dateOfBirth ? student.dateOfBirth.substring(0, 10) : '', Validators.required],
       nationalId: [student?.nationalId ?? '', [Validators.required, Validators.maxLength(50)]],
       gender: [student?.gender ?? '', Validators.required],
-      phoneNumber: [student?.phoneNumber ?? '', [Validators.required, Validators.maxLength(50)]],
-      email: [student?.email ?? '', [Validators.email, Validators.maxLength(256)]],
+      // Not asked for a student (a child); an existing student's values are kept as they are
+      phoneNumber: [student?.phoneNumber ?? ''],
+      email: [student?.email ?? ''],
       address: [student?.address ?? '', [Validators.required, Validators.maxLength(500)]],
       // New students: the header's academic year; saved students keep theirs (not edited here)
       academicYearId: [{ value: student?.academicYearId ?? '', disabled: true }, Validators.required],
       stageId: [stageId, Validators.required],
       gradeId: [{ value: gradeId, disabled: !stageId }, Validators.required],
       // Optional: a student can be registered before being placed in a class
-      sectionId: [{ value: student?.sectionId ?? '', disabled: !gradeId }]
-    });
+      sectionId: [{ value: student?.sectionId ?? '', disabled: !gradeId }],
+      // The student's own login (parent app), optional
+      loginName: [student?.loginName ?? '', [Validators.minLength(this.loginNameMinLength), Validators.maxLength(this.loginNameMaxLength)]],
+      password: ['', [Validators.minLength(this.passwordMinLength)]],
+      hadLogin: [!!student?.loginName]
+    }, { validators: studentPasswordNeeded });
 
     if (student?.id) {
       ['dateOfBirth', 'nationalId', 'gender'].forEach(f => group.get(f)!.disable({ emitEvent: false }));
@@ -491,12 +508,32 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
 
     // The parent's login is created later (through Kafka), so check now that no employee,
     // teacher or other parent already uses the login name
-    this.parentService.isLoginNameAvailable(loginName, this.parentId)
+    const students = (this.studentsArray.controls as FormGroup[])
+      .map((g, index) => ({ index, id: g.get('id')!.value as string | null, login: ((g.get('loginName')!.value ?? '') as string).trim() }))
+      .filter(s => s.login);
+    // The same name twice on this page (the parent's or another student's)
+    const names = [loginName.toLowerCase()];
+    for (const s of students) {
+      if (names.includes(s.login.toLowerCase())) {
+        this.studentLoginTaken(s.index);
+        return;
+      }
+      names.push(s.login.toLowerCase());
+    }
+    forkJoin([
+      this.parentService.isLoginNameAvailable(loginName, this.parentId),
+      ...students.map(s => this.parentService.isLoginNameAvailable(s.login, s.id))
+    ])
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => {
-          if (response.status === 200 && response.data === false) {
+        next: ([parentCheck, ...studentChecks]) => {
+          if (parentCheck.status === 200 && parentCheck.data === false) {
             this.loginNameTaken();
+            return;
+          }
+          const taken = studentChecks.findIndex(r => r.status === 200 && r.data === false);
+          if (taken >= 0) {
+            this.studentLoginTaken(students[taken].index);
             return;
           }
           this.submit(body, v.password || null);
@@ -517,6 +554,15 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
       const request: CreateParentRequest = { id: this.emptyGuid, ...body, password: password ?? '' };
       this.save(this.parentService.create(request), 'parents.created', 'parents.createFailed');
     }
+  }
+
+  /** A student's login name is already used: on the student's field and in the page message */
+  private studentLoginTaken(index: number): void {
+    const control = (this.studentsArray.at(index) as FormGroup).get('loginName')!;
+    control.setErrors({ ...(control.errors ?? {}), taken: true });
+    control.markAsTouched();
+    this.errorMessage.set(this.translate.instant('parents.studentAccount.loginNameExists'));
+    this.isSaving.set(false);
   }
 
   /** Show "login name already used" on the field and in the page message */
@@ -549,12 +595,14 @@ export class ParentSaveComponent implements OnInit, OnDestroy {
       dateOfBirth: s.dateOfBirth,
       nationalId: s.nationalId.trim(),
       gender: s.gender,
-      phoneNumber: s.phoneNumber.trim(),
+      phoneNumber: (s.phoneNumber ?? '').trim(),
       email: this.normalizeEmail(s.email),
       address: s.address.trim(),
       gradeId: s.gradeId,
       sectionId: s.sectionId || null,
-      academicYearId: s.academicYearId
+      academicYearId: s.academicYearId,
+      loginName: (s.loginName ?? '').trim() || null,
+      password: s.password || null
     };
   }
 

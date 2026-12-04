@@ -31,6 +31,8 @@ namespace SchoolManager.Financial.Application
                 throw new DomainException("Select at least one fee.");
             if (command.DueDate == default)
                 throw new DomainException("Due date is required.");
+            if (command.DiscountPercent is < 0 or > 100)
+                throw new DomainException("The discount percentage must be between 0 and 100.");
 
             var fees = await _feesRepository.SearchAsync(f => feeIds.Contains(f.Id));
             if (fees.Count != feeIds.Count)
@@ -50,15 +52,34 @@ namespace SchoolManager.Financial.Application
             if (academicYearId == Guid.Empty) academicYearId = null;
 
             var currency = fees[0].Amount.Currency;
-            var total = new Money(fees.Sum(f => f.Amount.Amount), currency);
+
+            // The fees each student already has in this academic year (a fee is never given twice)
+            var existing = await _repository.SearchAsync(sf => studentIds.Contains(sf.StudentId) && sf.AcademicYearId == academicYearId);
+            var hasFees = existing.GroupBy(sf => sf.StudentId)
+                .ToDictionary(g => g.Key, g => g.SelectMany(sf => sf.Items).Select(i => i.FeeId).ToHashSet());
 
             var ids = new List<Guid>();
             foreach (var studentId in studentIds)
             {
-                var studentFee = StudentFee.Assign(studentId, total, command.DiscountAmount, command.DueDate, academicYearId);
+                var missing = fees.Where(f => !(hasFees.TryGetValue(studentId, out var has) && has.Contains(f.Id))).ToList();
+                if (missing.Count == 0)
+                    continue; // already has all of them
+
+                var total = new Money(missing.Sum(f => f.Amount.Amount), currency);
+                if (command.DiscountPercent is null && command.DiscountAmount > total.Amount && missing.Count == fees.Count)
+                    throw new DomainException("Discount cannot be greater than the total amount.");
+                var discount = command.DiscountPercent is decimal percent
+                    ? Math.Round(total.Amount * percent / 100, 2)
+                    : Math.Min(command.DiscountAmount, total.Amount); // fewer fees for this student: never more than their total
+
+                var studentFee = StudentFee.Assign(studentId, total, discount, command.DueDate, academicYearId,
+                    missing.Select(f => new StudentFeeItem(f.Id, f.Amount.Amount)));
                 await _repository.AddAsync(studentFee);
                 ids.Add(studentFee.Id);
             }
+
+            if (ids.Count == 0)
+                throw new DomainException("The selected students already have all the selected fees.");
 
             await _unitOfWork.SaveChangesAsync();
             return ids;

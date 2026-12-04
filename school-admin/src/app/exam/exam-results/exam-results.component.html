@@ -99,6 +99,9 @@
         </div>
       </div>
     } @else {
+      @if (exam.isResultApproved) {
+        <div class="alert alert-success py-2">{{ 'committees.lockedApproved' | translate }}</div>
+      }
       <div class="card">
         <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
           <input type="search" class="form-control form-control-sm" style="max-width: 280px;"
@@ -112,7 +115,7 @@
               </button>
             }
             <button type="button" class="btn btn-sm btn-primary" *appCan="'edit'" (click)="save()"
-                    [disabled]="isSaving() || changes().length === 0 || invalidIds().size > 0">
+                    [disabled]="isSaving() || changes().length === 0 || invalidIds().size > 0 || !!exam.isResultApproved">
               @if (isSaving()) {
                 <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
               }
@@ -143,6 +146,9 @@
                     <td class="text-muted">{{ i + 1 }}</td>
                     <td>
                       <strong>{{ studentName(row.student) }}</strong>
+                      @if (attendanceOf(row.student.id); as att) {
+                        <span class="badge ms-1" [class]="'badge ms-1 ' + att.badge">{{ att.key | translate }}</span>
+                      }
                       @if (row.isFormer) {
                         <small class="text-muted d-block">{{ 'examResults.notInClassAnymore' | translate }}</small>
                       }
@@ -159,7 +165,7 @@
                              [class.is-invalid]="invalidIds().has(row.student.id)"
                              [value]="initialScores()[row.student.id] ?? ''"
                              (input)="setScore(row.student.id, $any($event.target).value)"
-                             [disabled]="isSaving()">
+                             [disabled]="isSaving() || !!exam.isResultApproved">
                         <span class="input-group-text">/ {{ exam.weight }}</span>
                       </div>
                     </td>

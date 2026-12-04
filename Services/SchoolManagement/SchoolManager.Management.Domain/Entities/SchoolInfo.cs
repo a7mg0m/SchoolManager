@@ -14,14 +14,18 @@ namespace SchoolManager.Management.Domain
         public double? Latitude { get; private set; }
         public double? Longitude { get; private set; }
 
-        // Printed on the students' health insurance cards (the same for the whole school)
+        // Where the school is and who runs it: shown in the apps and on the students' health insurance cards
         public string? Governorate { get; private set; }
+        public string? City { get; private set; }
+        public string? PrincipalName { get; private set; }
+
+        // Printed on the students' health insurance cards only (the same for the whole school)
         public string? SpecialistClinic { get; private set; }
         public string? Hospital { get; private set; }
-        public string? PrincipalName { get; private set; }
         public string? InsuranceBranchManager { get; private set; }
 
         public const int MaxGovernorateLength = 100;
+        public const int MaxCityLength = 100;
         public const int MaxCardDetailLength = 200;
 
         public AuditInfo AuditInfo { get; private set; }
@@ -55,16 +59,22 @@ namespace SchoolManager.Management.Domain
             AuditInfo = auditInfo;
         }
 
-        /// <summary>Replaces the insurance card details (trimmed; blank is null)</summary>
-        public void SetCardDetails(string? governorate, string? specialistClinic, string? hospital, string? principalName, string? insuranceBranchManager)
+        /// <summary>Replaces the governorate, city and principal's name (trimmed; blank is null)</summary>
+        public void SetSchoolDetails(string? governorate, string? city, string? principalName)
         {
-            static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
             Governorate = Clean(governorate);
+            City = Clean(city);
+            PrincipalName = Clean(principalName);
+        }
+
+        /// <summary>Replaces the details printed only on the insurance cards (trimmed; blank is null)</summary>
+        public void SetCardDetails(string? specialistClinic, string? hospital, string? insuranceBranchManager)
+        {
             SpecialistClinic = Clean(specialistClinic);
             Hospital = Clean(hospital);
-            PrincipalName = Clean(principalName);
             InsuranceBranchManager = Clean(insuranceBranchManager);
         }
+
+        private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 }

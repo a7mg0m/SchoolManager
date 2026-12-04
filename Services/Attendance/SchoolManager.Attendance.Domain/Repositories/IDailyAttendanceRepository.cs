@@ -9,6 +9,10 @@ namespace SchoolManager.Attendance.Domain
 
     public interface IDailyAttendanceRepository : IRepository<DailyAttendance>
     {
+        /// <summary>Status and class of each day recorded on a date (optionally of a year): only those two columns, no lessons</summary>
+        Task<List<(DailyAttendanceStatus Status, Guid SectionId)>> GetDayStatusesAsync(DateOnly date, Guid? academicYearId,
+            CancellationToken cancellationToken = default);
+
         /// <summary>The recorded days between two dates (optionally of a year / grade / class), lessons counted by SQL</summary>
         Task<List<DailyAttendanceCounts>> GetReportRowsAsync(DateOnly from, DateOnly to, Guid? academicYearId, Guid? gradeId,
             Guid? sectionId, CancellationToken cancellationToken = default);

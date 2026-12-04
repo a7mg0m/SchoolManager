@@ -1,4 +1,6 @@
 import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
+import { unsavedChangesGuard } from './core/forms/form-help';
 import { SharedModule } from './shared.module';
 
 // Management Components
@@ -27,6 +29,34 @@ import { StudentWeekComponent } from './management/students/student-week.compone
 import { StudentExamsComponent } from './management/students/student-exams.component';
 import { StudentInsuranceComponent } from './management/students/student-insurance.component';
 import { InsuranceCardComponent } from './management/students/insurance-card.component';
+
+/** The /management/... pages, loaded the first time one of them is opened (inside the main layout and its guards) */
+const routes: Routes = [
+  {path: 'school-info', component: SchoolInfoComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'stages', component: StagesComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'grades', component: GradesComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'academic-years', component: AcademicYearListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'academic-years/save', component: AcademicYearSaveComponent, data: {extraParameter: 'managementMenu', permission: 'add'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'academic-years/save/:id', component: AcademicYearSaveComponent, data: {extraParameter: 'managementMenu', permission: 'edit'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'sections', component: SectionListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'sections/save', component: SectionSaveComponent, data: {extraParameter: 'managementMenu', permission: 'add'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'sections/save/:id', component: SectionSaveComponent, data: {extraParameter: 'managementMenu', permission: 'edit'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'teachers', component: TeacherListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'teachers/save', component: TeacherSaveComponent, data: {extraParameter: 'managementMenu', permission: 'add'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'teachers/save/:id', component: TeacherSaveComponent, data: {extraParameter: 'managementMenu', permission: 'edit'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'subjects', component: SubjectListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'subjects/save', component: SubjectSaveComponent, data: {extraParameter: 'managementMenu', permission: 'add'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'subjects/save/:id', component: SubjectSaveComponent, data: {extraParameter: 'managementMenu', permission: 'edit'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'students', component: StudentListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'section-assignment', component: SectionAssignmentComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'students/:id', component: StudentProfileComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'parents', component: ParentListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'parents/save', component: ParentSaveComponent, data: {extraParameter: 'managementMenu', permission: 'add'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'parents/save/:id', component: ParentSaveComponent, data: {extraParameter: 'managementMenu', permission: 'edit'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'timetables', component: TimetableListComponent, data: {extraParameter: 'managementMenu'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'timetables/save', component: TimetableSaveComponent, data: {extraParameter: 'managementMenu', permission: 'add'}, canDeactivate: [unsavedChangesGuard]},
+  {path: 'timetables/save/:id', component: TimetableSaveComponent, data: {extraParameter: 'managementMenu', permission: 'edit'}, canDeactivate: [unsavedChangesGuard]},
+];
 
 @NgModule({
   declarations: [
@@ -57,7 +87,8 @@ import { InsuranceCardComponent } from './management/students/insurance-card.com
     InsuranceCardComponent
   ],
   imports: [
-    SharedModule
+    SharedModule,
+    RouterModule.forChild(routes)
   ],
   exports: [
     StagesComponent,

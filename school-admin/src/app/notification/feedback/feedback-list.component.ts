@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal, inject } from '@angular/core';
+import { DialogService } from '../../core/dialog/dialog.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
@@ -18,6 +19,8 @@ import {
   standalone: false
 })
 export class FeedbackListComponent implements OnInit, OnDestroy {
+  private readonly dialog = inject(DialogService);
+
   readonly types = FEEDBACK_TYPES;
   readonly statuses = FEEDBACK_STATUSES;
   readonly senders = FEEDBACK_SENDERS;
@@ -126,8 +129,8 @@ export class FeedbackListComponent implements OnInit, OnDestroy {
     });
   }
 
-  remove(item: Feedback): void {
-    if (!confirm(this.translate.instant('feedback.confirmDelete'))) return;
+  async remove(item: Feedback): Promise<void> {
+    if (!(await this.dialog.confirmKey('feedback.confirmDelete', undefined, { tone: 'danger', confirmKey: 'common.delete' }))) return;
     this.feedbackService.delete(item.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.items.set(this.items().filter(f => f.id !== item.id));

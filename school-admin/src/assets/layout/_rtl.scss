@@ -82,7 +82,7 @@ html:dir(rtl) {
   }
 
   // ========== RESPONSIVE ADJUSTMENTS ==========
-  @include media-breakpoint-down(md) {
+  @include media-breakpoint-down(lg) {
     .app-header__content {
       right: 5% !important;
       left: auto !important;

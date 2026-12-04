@@ -319,31 +319,45 @@
                       </div>
                     }
 
-                    <!-- Contact -->
-                    <div class="col-md-6 mb-3">
-                      <label class="form-label" [attr.for]="'s' + i + '-phoneNumber'">
-                        {{ 'parents.phoneNumber' | translate }} <span class="text-danger">*</span>
-                      </label>
-                      <input type="tel" class="form-control" [id]="'s' + i + '-phoneNumber'" formControlName="phoneNumber" dir="ltr"
-                             [class.is-invalid]="studentInvalid(i, 'phoneNumber')" />
-                      @if (studentHasError(i, 'phoneNumber', 'required')) {
-                        <div class="invalid-feedback">{{ 'parents.phoneNumberRequired' | translate }}</div>
-                      }
-                      @if (studentHasError(i, 'phoneNumber', 'maxlength')) {
-                        <div class="invalid-feedback">{{ 'parents.maxLength' | translate: { max: 50 } }}</div>
-                      }
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                      <label class="form-label" [attr.for]="'s' + i + '-email'">{{ 'parents.email' | translate }}</label>
-                      <input type="email" class="form-control" [id]="'s' + i + '-email'" formControlName="email" dir="ltr"
-                             [class.is-invalid]="studentInvalid(i, 'email')" />
-                      @if (studentHasError(i, 'email', 'email')) {
-                        <div class="invalid-feedback">{{ 'parents.emailInvalid' | translate }}</div>
-                      }
-                      @if (studentHasError(i, 'email', 'maxlength')) {
-                        <div class="invalid-feedback">{{ 'parents.maxLength' | translate: { max: 256 } }}</div>
-                      }
+                    <!-- The student's own login (parent app), optional -->
+                    <div class="col-12 mb-3">
+                      <div class="border rounded-3 p-3 bg-light">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <i class="pe-7s-key text-primary fs-5"></i>
+                          <strong>{{ 'parents.studentAccount.title' | translate }}</strong>
+                          @if (studentGroup(i).get('hadLogin')!.value) {
+                            <span class="badge bg-success">{{ 'parents.studentAccount.active' | translate }}</span>
+                          }
+                        </div>
+                        <div class="form-text mt-0 mb-2">{{ 'parents.studentAccount.hint' | translate }}</div>
+                        <div class="row g-2">
+                          <div class="col-md-6">
+                            <label class="form-label small mb-1" [attr.for]="'s' + i + '-loginName'">{{ 'parents.studentAccount.loginName' | translate }}</label>
+                            <input class="form-control" [id]="'s' + i + '-loginName'" formControlName="loginName" dir="ltr" autocomplete="off"
+                                   [class.is-invalid]="studentInvalid(i, 'loginName')" />
+                            @if (studentHasError(i, 'loginName', 'minlength')) {
+                              <div class="invalid-feedback">{{ 'parents.studentAccount.loginNameMinLength' | translate: { min: loginNameMinLength } }}</div>
+                            }
+                            @if (studentHasError(i, 'loginName', 'taken')) {
+                              <div class="invalid-feedback">{{ 'parents.studentAccount.loginNameExists' | translate }}</div>
+                            }
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label small mb-1" [attr.for]="'s' + i + '-password'">{{ 'parents.password' | translate }}</label>
+                            <input type="password" class="form-control" [id]="'s' + i + '-password'" formControlName="password" dir="ltr" autocomplete="new-password"
+                                   [class.is-invalid]="studentInvalid(i, 'password') || (studentGroup(i).hasError('studentPasswordRequired') && studentGroup(i).get('password')!.touched)" />
+                            @if (studentHasError(i, 'password', 'minlength')) {
+                              <div class="invalid-feedback">{{ 'parents.passwordMinLength' | translate: { min: passwordMinLength } }}</div>
+                            }
+                            @if (studentGroup(i).hasError('studentPasswordRequired') && studentGroup(i).get('password')!.touched) {
+                              <div class="invalid-feedback">{{ 'parents.studentAccount.passwordRequired' | translate }}</div>
+                            }
+                            @if (studentGroup(i).get('hadLogin')!.value) {
+                              <div class="form-text">{{ 'parents.studentAccount.keepPassword' | translate }}</div>
+                            }
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     <div class="col-12 mb-3">
@@ -513,7 +527,7 @@
 
 <!-- Remove Existing Student Confirmation -->
 <ng-template #removeStudentModal let-modal>
-  <div class="modal-header">
+  <div class="modal-header confirm-modal">
     <h4 class="modal-title">{{ 'parents.removeStudent' | translate }}</h4>
     <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>

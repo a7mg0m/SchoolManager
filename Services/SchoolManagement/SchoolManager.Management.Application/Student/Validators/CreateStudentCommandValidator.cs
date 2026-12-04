@@ -10,7 +10,6 @@ namespace SchoolManager.Management.Application
             RuleFor(x => x.FullNameEn).NotEmpty().WithMessage("FullNameEnRequired");
             RuleFor(x => x.NationalId).NotEmpty().WithMessage("NationalIdRequired");
             RuleFor(x => x.Gender).NotEmpty().WithMessage("GenderRequired");
-            RuleFor(x => x.PhoneNumber).NotEmpty().WithMessage("PhoneNumberRequired");
             RuleFor(x => x.Email).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email)).WithMessage("EmailInvalid");
             RuleFor(x => x.Address).NotEmpty().WithMessage("AddressRequired");
             RuleFor(x => x.GradeId).NotEmpty().WithMessage("GradeIdRequired");

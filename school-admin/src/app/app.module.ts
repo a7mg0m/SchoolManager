@@ -30,15 +30,7 @@ import { CoreModule } from './core/core.module';
 // Feature Modules
 import { DashboardsModule } from './dashboards.module';
 import { SharedModule } from './shared.module';
-import { ManagementModule } from './management.module';
-import { FinancialModule } from './financial.module';
-import { NotificationModule } from './notification.module';
-import { ExamModule } from './exam.module';
 import { UsersModule } from './users.module';
-import { ClinicModule } from './clinic.module';
-import { AttendanceModule } from './attendance.module';
-import { TransportModule } from './transport.module';
-import { ReportsModule } from './reports.module';
 
 // LAYOUT
 import {BaseLayoutComponent} from './Layout/base-layout/base-layout.component';
@@ -108,15 +100,7 @@ import {ThemeOptions} from './theme-options';
     // Feature Modules
     SharedModule,
     DashboardsModule,
-    ManagementModule,
-    FinancialModule,
-    NotificationModule,
-    ExamModule,
     UsersModule,
-    ClinicModule,
-    AttendanceModule,
-    TransportModule,
-    ReportsModule,
   ],
   providers: [
     ConfigService,

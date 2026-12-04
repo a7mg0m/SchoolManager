@@ -23,6 +23,7 @@ namespace SchoolManager.ExamsHomework.Application
         {
             var entity = await _repository.GetByIdAsync(command.Id)
                 ?? throw new KeyNotFoundException($"Exam {command.Id} not found");
+            entity.EnsureResultsEditable();
 
             // A Final that has a second final stays a Final
             if (entity.ExamType == ExamType.Final && command.ExamType != ExamType.Final

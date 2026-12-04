@@ -1,3 +1,4 @@
+import { isGradeWide } from '../../core/models/exam-committee.model';
 import { Component, OnInit, OnDestroy, effect, signal } from '@angular/core';
 import { AcademicContextService } from '../../core/services/academic-context.service';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
@@ -197,6 +198,7 @@ export class ExamSaveComponent implements OnInit, OnDestroy {
       .subscribe((type) => {
         this.updateSecondFinal(type);
         this.updateMonthValidators(type);
+        this.updateSection(type);
         const month = this.form.get('month')!;
         if (this.isMonthly(type) && !month.value) {
           const date = this.form.get('examDate')!.value;
@@ -280,6 +282,21 @@ export class ExamSaveComponent implements OnInit, OnDestroy {
     this.form.get('answerModelUrl')!.setValue('');
     this.form.get('answerModelUrl')!.markAsDirty();
     this.answerError.set(null);
+  }
+
+  /** Midterm / Final / Second final: for the whole grade, so no section */
+  isGradeWideType(type: unknown = this.form?.get('examType')?.value): boolean {
+    return isGradeWide(Number(type));
+  }
+
+  private updateSection(type: unknown): void {
+    const section = this.form.get('sectionId')!;
+    if (this.isGradeWideType(type)) {
+      section.setValue('', { emitEvent: false });
+      section.disable({ emitEvent: false });
+    } else {
+      section.enable({ emitEvent: false });
+    }
   }
 
   /** The selected type is Second final */
@@ -533,6 +550,7 @@ export class ExamSaveComponent implements OnInit, OnDestroy {
       originalExamId: exam.originalExamId || ''
     }, { emitEvent: false });
     this.updateSecondFinal(exam.examType);
+    this.updateSection(exam.examType);
     // patchValue above does not emit: apply the Monthly rule for the loaded type
     this.updateMonthValidators(exam.examType);
   }

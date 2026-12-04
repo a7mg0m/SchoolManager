@@ -1,3 +1,4 @@
+import { SavedRequestInterceptor } from './forms/form-help';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
@@ -55,6 +56,12 @@ import { AuthGuard } from './guards/auth.guard';
     {
       provide: HTTP_INTERCEPTORS,
       useClass: ErrorInterceptor,
+      multi: true
+    },
+    // Successful saves: the saved forms no longer count as "unsaved changes"
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: SavedRequestInterceptor,
       multi: true
     }
   ]

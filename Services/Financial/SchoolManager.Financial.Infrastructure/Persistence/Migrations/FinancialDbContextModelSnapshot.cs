@@ -279,9 +279,13 @@ namespace SchoolManager.Financial.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AcademicYearId");
+
                     b.HasIndex("BusAssignmentId")
                         .IsUnique()
                         .HasFilter("[BusAssignmentId] IS NOT NULL");
+
+                    b.HasIndex("StudentId", "AcademicYearId");
 
                     b.ToTable("StudentFees", (string)null);
                 });
@@ -782,8 +786,39 @@ namespace SchoolManager.Financial.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("StudentFeeId");
                         });
 
+                    b.OwnsMany("SchoolManager.Financial.Domain.StudentFeeItem", "Items", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.Property<Guid>("FeeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("StudentFeeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("FeeId");
+
+                            b1.HasIndex("StudentFeeId");
+
+                            b1.ToTable("StudentFeeItems", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("StudentFeeId");
+                        });
+
                     b.Navigation("DiscountAmount")
                         .IsRequired();
+
+                    b.Navigation("Items");
 
                     b.Navigation("PaidAmount")
                         .IsRequired();

@@ -30,8 +30,9 @@ namespace SchoolManager.Management.Application
                 command.Longitude,
                 new AuditInfo(DateTime.Now, _currentUser.UserId));
 
+            entity.SetSchoolDetails(command.Governorate, command.City, command.PrincipalName);
             if (command.CardDetails is { } card)
-                entity.SetCardDetails(card.Governorate, card.SpecialistClinic, card.Hospital, card.PrincipalName, card.InsuranceBranchManager);
+                entity.SetCardDetails(card.SpecialistClinic, card.Hospital, card.InsuranceBranchManager);
 
             await _repository.AddAsync(entity);
             await _unitOfWork.SaveChangesAsync();

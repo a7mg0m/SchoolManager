@@ -17,6 +17,9 @@ import { DocumentSlotComponent } from './Layout/Components/document-slot/documen
 import { CanDirective, CanDisableDirective } from './core/directives/can.directive';
 // Search + rows per page + paging for any table (<table appDataTable>)
 import { DataTableDirective } from './core/directives/data-table.directive';
+// Every reactive form: errors shown and focused on Save, "unsaved changes" warning, Save row kept visible;
+// file inputs with a translated picker
+import { FilePickerDirective, FormHelpDirective } from './core/forms/form-help';
 
 @NgModule({
   declarations: [
@@ -26,7 +29,9 @@ import { DataTableDirective } from './core/directives/data-table.directive';
     CanDirective,
     CanDisableDirective,
     DataTableDirective,
-    DocumentSlotComponent
+    DocumentSlotComponent,
+    FormHelpDirective,
+    FilePickerDirective
   ],
   imports: [
     CommonModule,
@@ -45,6 +50,8 @@ import { DataTableDirective } from './core/directives/data-table.directive';
     CanDisableDirective,
     DataTableDirective,
     DocumentSlotComponent,
+    FormHelpDirective,
+    FilePickerDirective,
     // Re-export commonly used modules for convenience
     CommonModule,
     FormsModule,

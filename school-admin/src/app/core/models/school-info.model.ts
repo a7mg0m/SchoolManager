@@ -13,19 +13,21 @@ export interface SchoolInfo {
   /** School location on the map (WGS84 degrees); both set or both null */
   latitude?: number | null;
   longitude?: number | null;
+  /** Where the school is and who runs it (shown in the apps and on the insurance cards) */
+  governorate?: string | null;
+  city?: string | null;
+  principalName?: string | null;
   /** School album (returned by the API; managed with the album upload / delete endpoints) */
   album?: SchoolAlbumItem[];
 }
 
 /**
- * School details printed on the students' health insurance cards
+ * School details printed only on the students' health insurance cards
  * (GET /api/school-info/card-details: staff only, not part of SchoolInfo)
  */
 export interface SchoolCardDetails {
-  governorate: string | null;
   specialistClinic: string | null;
   hospital: string | null;
-  principalName: string | null;
   insuranceBranchManager: string | null;
 }
 
@@ -58,6 +60,10 @@ export interface CreateSchoolInfoRequest {
   /** School location on the map (WGS84 degrees); both set or both null */
   latitude?: number | null;
   longitude?: number | null;
+  /** Where the school is and who runs it (shown in the apps and on the insurance cards) */
+  governorate?: string | null;
+  city?: string | null;
+  principalName?: string | null;
   cardDetails?: SchoolCardDetails;
 }
 
@@ -75,6 +81,10 @@ export interface UpdateSchoolInfoRequest {
   /** School location on the map (WGS84 degrees); both set or both null */
   latitude?: number | null;
   longitude?: number | null;
+  /** Where the school is and who runs it (shown in the apps and on the insurance cards) */
+  governorate?: string | null;
+  city?: string | null;
+  principalName?: string | null;
   /** Replaces all five values; left out: the saved ones are kept */
   cardDetails?: SchoolCardDetails;
 }

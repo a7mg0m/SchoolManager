@@ -1,0 +1,150 @@
+<div class="container-fluid">
+  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">{{ 'committees.title' | translate }}</h2>
+    <button class="btn btn-primary" *appCan="'add'" (click)="open(null)" [disabled]="!academic.yearId()">
+      <i class="pe-7s-plus"></i> {{ 'committees.add' | translate }}
+    </button>
+  </div>
+  <app-academic-context-note></app-academic-context-note>
+  <p class="text-muted small">{{ 'committees.hint' | translate }}</p>
+
+  @if (successKey(); as key) {
+    <div class="alert alert-success alert-dismissible py-2">{{ key | translate }}
+      <button type="button" class="btn-close" (click)="successKey.set(null)"></button></div>
+  }
+  @if (errorKey(); as key) {
+    <div class="alert alert-danger py-2">{{ key | translate }}</div>
+  }
+
+  <!-- Add / edit -->
+  @if (editing(); as current) {
+    <div class="card mb-3 border-primary">
+      <div class="card-header"><h5 class="mb-0">{{ (current === 'new' ? 'committees.add' : 'committees.edit') | translate }}</h5></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-2">
+            <label class="form-label" for="committeeNumber">{{ 'committees.number' | translate }} <span class="text-danger">*</span></label>
+            <input id="committeeNumber" type="number" min="1" class="form-control" [(ngModel)]="form.committeeNumber" />
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="committeeLocation">{{ 'committees.location' | translate }}</label>
+            <input id="committeeLocation" class="form-control" maxlength="200" [(ngModel)]="form.location"
+                   [placeholder]="'committees.locationPlaceholder' | translate" />
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="committeeSchool">{{ 'committees.school' | translate }}</label>
+            <input id="committeeSchool" class="form-control" maxlength="200" [(ngModel)]="form.schoolName"
+                   [placeholder]="defaultSchool() ?? ''" />
+            <div class="form-text">{{ 'committees.schoolHint' | translate }}</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="committeeStage">{{ 'exams.stage' | translate }}</label>
+            <select id="committeeStage" class="form-select" [ngModel]="form.stageId" (ngModelChange)="stageChanged($event)">
+              <option value="">{{ 'committees.anyStage' | translate }}</option>
+              @for (s of stages(); track s.id) { <option [value]="s.id">{{ name(s) }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="committeeGrade">{{ 'exams.grade' | translate }}</label>
+            <select id="committeeGrade" class="form-select" [(ngModel)]="form.gradeId">
+              <option value="">{{ 'committees.anyGrade' | translate }}</option>
+              @for (g of formGrades(); track g.id) { <option [value]="g.id">{{ name(g) }}</option> }
+            </select>
+          </div>
+        </div>
+        @if (formError(); as key) {
+          <div class="alert alert-danger py-2 mt-3 mb-0">{{ key | translate }}</div>
+        }
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" (click)="save()" [disabled]="isSaving() || !form.committeeNumber">
+            @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            {{ 'common.save' | translate }}
+          </button>
+          <button class="btn btn-secondary" (click)="editing.set(null)" [disabled]="isSaving()">{{ 'common.cancel' | translate }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="card mb-3">
+    <div class="card-body">
+      @if (isLoading()) {
+        <div class="text-center py-4"><span class="spinner-border"></span></div>
+      } @else if (committees().length === 0) {
+        <p class="text-muted text-center my-4">{{ 'committees.empty' | translate }}</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>{{ 'committees.number' | translate }}</th>
+                <th>{{ 'committees.location' | translate }}</th>
+                <th>{{ 'committees.school' | translate }}</th>
+                <th>{{ 'exams.stage' | translate }} / {{ 'exams.grade' | translate }}</th>
+                <th class="text-center">{{ 'committees.students' | translate }}</th>
+                <th class="text-center">{{ 'committees.seated' | translate }}</th>
+                <th>{{ 'common.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of committees(); track c.id) {
+                <tr>
+                  <td><span class="badge bg-primary fs-6">{{ c.committeeNumber }}</span></td>
+                  <td>{{ c.location || '—' }}</td>
+                  <td>{{ c.schoolName }}</td>
+                  <td>{{ stageName(c.stageId) || ('committees.anyStage' | translate) }}
+                    <small class="d-block text-muted">{{ gradeName(c.gradeId) || ('committees.anyGrade' | translate) }}</small></td>
+                  <td class="text-center">{{ c.studentCount }}</td>
+                  <td class="text-center" [class.text-warning]="c.seatedCount < c.studentCount">{{ c.seatedCount }}</td>
+                  <td>
+                    <div class="btn-group btn-group-sm">
+                      <button class="btn btn-outline-success" (click)="openStudents(c)" [title]="'committees.manageStudents' | translate">
+                        <i class="pe-7s-users"></i> {{ 'committees.students' | translate }}
+                      </button>
+                      <button class="btn btn-outline-primary" *appCan="'edit'" (click)="open(c)" [title]="'common.edit' | translate"><i class="pe-7s-note"></i></button>
+                      <button class="btn btn-outline-danger" *appCan="'delete'" (click)="remove(c)" [title]="'common.delete' | translate"><i class="pe-7s-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="fw-bold"><td colspan="4">{{ 'committees.total' | translate }}</td>
+                <td class="text-center">{{ totals().students }}</td><td class="text-center">{{ totals().seated }}</td><td></td></tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Seat numbers for the whole year -->
+  <div class="card" *appCan="'edit'">
+    <div class="card-header"><h5 class="mb-0">{{ 'committees.seatNumbers' | translate }}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{{ 'committees.generateHint' | translate }}</p>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label class="form-label" for="seatStart">{{ 'committees.startNumber' | translate }}</label>
+          <input id="seatStart" type="number" min="1" class="form-control" dir="ltr" [(ngModel)]="seatStart" placeholder="1001" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="seatEnd">{{ 'committees.endNumber' | translate }}</label>
+          <input id="seatEnd" type="number" min="1" class="form-control" dir="ltr" [(ngModel)]="seatEnd" [placeholder]="'committees.endOptional' | translate" />
+        </div>
+        <div class="col-md-3">
+          <div class="form-check">
+            <input id="renumberAll" type="checkbox" class="form-check-input" [(ngModel)]="renumberAll" />
+            <label class="form-check-label" for="renumberAll">{{ 'committees.renumberAll' | translate }}</label>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <button class="btn btn-success" (click)="generate()" [disabled]="isGenerating() || totals().students === 0">
+            @if (isGenerating()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            {{ 'committees.generate' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

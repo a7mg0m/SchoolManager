@@ -14,6 +14,9 @@ namespace SchoolManager.ExamsHomework.Infrastructure
             builder.Property(x => x.ExamType).HasConversion<int>();
             builder.Property(x => x.AnswerModelUrl).HasMaxLength(500);
             builder.ConfigureAudit(x => x.AuditInfo);
+
+            // The exams of a year / of a grade in a year (apps, admin lists, reports)
+            builder.HasIndex(x => new { x.AcademicYearId, x.GradeId, x.SectionId });
         }
     }
 }

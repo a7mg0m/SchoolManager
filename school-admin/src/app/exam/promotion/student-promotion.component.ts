@@ -78,6 +78,8 @@ export class StudentPromotionComponent implements OnInit, OnDestroy {
   verdictFilter = signal<'' | Verdict>('');
 
   finals = signal<PromotionFinal[]>([]);
+  /** Finals whose result is not approved yet (parents do not see them) */
+  readonly unapprovedFinals = computed(() => this.finals().filter(f => !f.isResultApproved).length);
   selected = signal<Set<string>>(new Set());
 
   private destroy$ = new Subject<void>();

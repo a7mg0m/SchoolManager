@@ -88,6 +88,9 @@
                 {{ 'exams.section' | translate }}
                 <small class="text-muted">({{ 'exams.optional' | translate }})</small>
               </label>
+              @if (isGradeWideType()) {
+                <div class="form-text mt-0 mb-1">{{ 'committees.wholeGradeHint' | translate }}</div>
+              }
               <select id="sectionId" class="form-select" formControlName="sectionId">
                 <option value="">
                   {{ (form.get('gradeId')?.value ? 'exams.allSections' : 'exams.selectGradeFirst') | translate }}

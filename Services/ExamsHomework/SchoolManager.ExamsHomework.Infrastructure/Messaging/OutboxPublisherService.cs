@@ -10,11 +10,18 @@ namespace SchoolManager.ExamsHomework.Infrastructure
     /// Every few seconds, sends pending outbox messages to Kafka (oldest first) and marks them as processed.
     /// When Kafka is unreachable the batch stops at the failed message, so the order is kept,
     /// and it is retried on the next run.
+    /// Once an hour, messages sent more than a week ago are deleted (in small batches), so the table stays small.
     /// </summary>
     public class OutboxPublisherService : BackgroundService
     {
         private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
         private const int BatchSize = 50;
+
+        /// <summary>Sent messages are kept this long (to look into a problem), then deleted</summary>
+        private static readonly TimeSpan KeepSent = TimeSpan.FromDays(7);
+        private static readonly TimeSpan CleanupInterval = TimeSpan.FromHours(1);
+        private const int CleanupBatchSize = 5000;
+        private DateTime _nextCleanup = DateTime.MinValue;
 
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly IEventPublisher _publisher;
@@ -35,6 +42,11 @@ namespace SchoolManager.ExamsHomework.Infrastructure
                 try
                 {
                     await PublishPendingAsync(stoppingToken);
+                    if (DateTime.UtcNow >= _nextCleanup)
+                    {
+                        _nextCleanup = DateTime.UtcNow + CleanupInterval;
+                        await DeleteOldSentAsync(stoppingToken);
+                    }
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -47,6 +59,30 @@ namespace SchoolManager.ExamsHomework.Infrastructure
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
+        }
+
+        /// <summary>Deletes messages sent before the keep period, a batch at a time (short locks); pending ones are never touched</summary>
+        private async Task DeleteOldSentAsync(CancellationToken stoppingToken)
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<ExamsHomeworkDbContext>();
+            var cutoff = DateTime.UtcNow - KeepSent;
+            var total = 0;
+            int deleted;
+            do
+            {
+                var batch = context.OutboxMessages
+                    .Where(m => m.ProcessedOn != null && m.ProcessedOn < cutoff)
+                    .OrderBy(m => m.ProcessedOn)
+                    .Select(m => m.Id)
+                    .Take(CleanupBatchSize);
+                deleted = await context.OutboxMessages.Where(m => batch.Contains(m.Id)).ExecuteDeleteAsync(stoppingToken);
+                total += deleted;
+            }
+            while (deleted == CleanupBatchSize && !stoppingToken.IsCancellationRequested);
+
+            if (total > 0)
+                _logger.LogInformation("Outbox: deleted {Count} messages sent before {Cutoff:u}", total, cutoff);
         }
 
         private async Task PublishPendingAsync(CancellationToken stoppingToken)

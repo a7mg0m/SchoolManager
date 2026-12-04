@@ -14,6 +14,16 @@ namespace SchoolManager.Attendance.Infrastructure
         public override Task<DailyAttendance?> GetByIdAsync(Guid id)
             => _dbSet.Include(x => x.Periods).FirstOrDefaultAsync(x => x.Id == id);
 
+        public async Task<List<(DailyAttendanceStatus Status, Guid SectionId)>> GetDayStatusesAsync(DateOnly date, Guid? academicYearId,
+            CancellationToken cancellationToken = default)
+        {
+            var rows = await _dbSet.AsNoTracking()
+                .Where(a => a.Date == date && (academicYearId == null || a.AcademicYearId == academicYearId))
+                .Select(a => new { a.Status, a.SectionId })
+                .ToListAsync(cancellationToken);
+            return rows.Select(r => (r.Status, r.SectionId)).ToList();
+        }
+
         public override async Task<List<DailyAttendance>> GetAllAsync()
             => await _dbSet.Include(x => x.Periods).ToListAsync();
 

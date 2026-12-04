@@ -150,24 +150,6 @@
               </div>
             </div>
             <div class="info-row">
-              <span class="row-icon"><i class="pe-7s-phone"></i></span>
-              <div class="row-text">
-                <span class="row-label">{{ 'parents.phoneNumber' | translate }}</span>
-                <span class="row-value" dir="ltr">
-                  @if (s.phoneNumber) { <a [href]="'tel:' + s.phoneNumber">{{ s.phoneNumber }}</a> } @else { - }
-                </span>
-              </div>
-            </div>
-            <div class="info-row">
-              <span class="row-icon"><i class="pe-7s-mail"></i></span>
-              <div class="row-text">
-                <span class="row-label">{{ 'parents.email' | translate }}</span>
-                <span class="row-value" dir="ltr">
-                  @if (s.email) { <a [href]="'mailto:' + s.email">{{ s.email }}</a> } @else { - }
-                </span>
-              </div>
-            </div>
-            <div class="info-row">
               <span class="row-icon"><i class="pe-7s-home"></i></span>
               <div class="row-text">
                 <span class="row-label">{{ 'parents.address' | translate }}</span>
@@ -401,7 +383,7 @@
     <!-- Health insurance card -->
     <div class="row g-3 mt-0">
       <div class="col-md-12">
-        <app-student-insurance [student]="s" [academicYears]="academicYearList()" />
+        <app-student-insurance [student]="s" [academicYears]="academicYearList()" [gradeName]="arabicGradeName(s.gradeId)" [sectionName]="arabicSectionName(s.sectionId)" />
       </div>
     </div>
 

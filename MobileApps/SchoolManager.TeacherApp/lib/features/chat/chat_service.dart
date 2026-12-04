@@ -13,9 +13,18 @@ import '../../core/i18n/app_language.dart';
 /// Longest message the app lets you type
 const chatMaxLength = 2000;
 
-/// Someone you may chat with: a teacher sees their students' parents, a parent their children's teachers
+/// Someone you may chat with: a teacher sees their students' parents and their students (only the ones with their own
+/// login can be messaged)
 class ChatContact {
-  const ChatContact({required this.userId, required this.nameAr, required this.nameEn, this.detailAr = '', this.detailEn = ''});
+  const ChatContact({
+    required this.userId,
+    required this.nameAr,
+    required this.nameEn,
+    this.detailAr = '',
+    this.detailEn = '',
+    this.isStudent = false,
+    this.hasLogin = true,
+  });
 
   final String userId;
   final String nameAr;
@@ -24,6 +33,12 @@ class ChatContact {
   /// Children ("ولي أمر سارة") or subjects ("رياضيات، علوم")
   final String detailAr;
   final String detailEn;
+
+  /// A student of the teacher's classes (else a parent)
+  final bool isStudent;
+
+  /// A student with their own login, who can receive messages (always true for a parent)
+  final bool hasLogin;
 
   String get name => pickLang(nameAr, nameEn);
   String get detail => pickLang(detailAr, detailEn);
@@ -40,6 +55,8 @@ class ChatContact {
         nameEn: (json['nameEn'] as String?)?.trim() ?? '',
         detailAr: (json['detailAr'] as String?)?.trim() ?? '',
         detailEn: (json['detailEn'] as String?)?.trim() ?? '',
+        isStudent: json['isStudent'] == true,
+        hasLogin: json['hasLogin'] != false,
       );
 }
 
@@ -373,14 +390,22 @@ class ChatService {
     };
   }
 
-  /// Profile picture of [userId]; null when they have none (or it could not be loaded)
+  /// Profile picture of [userId]; null when they have none (or it could not be loaded). A student who chats with
+  /// their own login (their user id is the student id) and has no profile picture: the school's photo of them, when
+  /// the teacher teaches them.
   Future<Uint8List?> getPhoto(String userId) async {
     final session = AuthService.instance.session;
     if (session == null || session.isExpired || userId.isEmpty) return null;
+    final id = Uri.encodeComponent(userId);
+    return await _image('/api/user-profile/photo/$id', session.token) ??
+        await _image('/api/teacher/my-student/$id/photo', session.token);
+  }
+
+  Future<Uint8List?> _image(String path, String token) async {
     try {
       final response = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/api/user-profile/photo/${Uri.encodeComponent(userId)}'),
-        headers: {'Authorization': 'Bearer ${session.token}'},
+        Uri.parse('${AppConfig.apiBaseUrl}$path'),
+        headers: {'Authorization': 'Bearer $token'},
       ).timeout(AppConfig.requestTimeout);
       final type = response.headers['content-type'] ?? '';
       return response.statusCode == 200 && type.startsWith('image/') && response.bodyBytes.isNotEmpty ? response.bodyBytes : null;

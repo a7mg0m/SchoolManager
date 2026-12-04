@@ -1,24 +1,20 @@
-<div class="container-fluid">
-  <div class="row mb-4">
-    <div class="col-md-6">
-      <h2>{{ 'fees.title' | translate }}</h2>
+<div class="container-fluid fees-page">
+  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="mb-1">{{ 'fees.title' | translate }}</h2>
+      <p class="text-muted mb-0">{{ 'fees.page.subtitle' | translate }}</p>
     </div>
-    <div class="col-md-6 text-end">
-      <button class="btn btn-primary" *appCan="'add'" (click)="navigateToCreate()" [disabled]="isLoading()">
-        <i class="pe-7s-plus"></i> {{ 'fees.newFee' | translate }}
-      </button>
-    </div>
+    <button class="btn btn-primary" *appCan="'add'" (click)="navigateToCreate()" [disabled]="isLoading()">
+      <i class="pe-7s-plus"></i> {{ 'fees.newFee' | translate }}
+    </button>
   </div>
 
-  <!-- Success Alert -->
   @if (successMessage()) {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
       <strong>{{ 'common.success' | translate }}:</strong> {{ successMessage() }}
       <button type="button" class="btn-close" (click)="successMessage.set(null)"></button>
     </div>
   }
-
-  <!-- Error Alert -->
   @if (errorMessage()) {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
       <strong>{{ 'common.error' | translate }}:</strong> {{ errorMessage() }}
@@ -26,186 +22,196 @@
     </div>
   }
 
-  <!-- Loading State -->
   @if (isLoading()) {
     <div class="text-center py-5">
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">{{ 'common.loading' | translate }}</span>
-      </div>
+      <div class="spinner-border" role="status"><span class="visually-hidden">{{ 'common.loading' | translate }}</span></div>
     </div>
-  }
-
-  <!-- Empty State -->
-  @if (!isLoading() && fees().length === 0) {
-    <div class="card text-center">
+  } @else if (fees().length === 0) {
+    <div class="card fees-empty text-center">
       <div class="card-body py-5">
-        <i class="pe-7s-wallet text-muted" style="font-size: 3rem;"></i>
+        <div class="fees-empty__icon"><i class="pe-7s-wallet"></i></div>
         <p class="text-muted mt-3">{{ 'fees.noFees' | translate }}</p>
-        <button class="btn btn-primary" *appCan="'add'" (click)="navigateToCreate()">
-          {{ 'fees.newFee' | translate }}
-        </button>
+        <button class="btn btn-primary" *appCan="'add'" (click)="navigateToCreate()">{{ 'fees.newFee' | translate }}</button>
       </div>
     </div>
-  }
-
-  @if (!isLoading() && fees().length > 0) {
+  } @else {
     <!-- Fees of the academic year chosen in the header -->
     <app-academic-context-note [semester]="false"></app-academic-context-note>
+
+    <!-- Overview of the year -->
+    <div class="fee-stats">
+      <div class="fee-stat">
+        <span class="fee-stat__icon" data-tone="primary"><i class="pe-7s-wallet"></i></span>
+        <div><strong>{{ stats().count }}</strong><span>{{ 'fees.page.statFees' | translate }}</span></div>
+      </div>
+      <div class="fee-stat">
+        <span class="fee-stat__icon" data-tone="success"><i class="pe-7s-check"></i></span>
+        <div><strong>{{ stats().gradesWith }}</strong><span>{{ 'fees.page.statGradesWith' | translate }}</span></div>
+      </div>
+      <button type="button" class="fee-stat fee-stat--button" [class.fee-stat--alert]="gradesWithout().length > 0" [class.active]="showMissing()"
+              (click)="showMissing.set(!showMissing())" [disabled]="gradesWithout().length === 0">
+        <span class="fee-stat__icon" data-tone="warning"><i class="pe-7s-attention"></i></span>
+        <div><strong>{{ gradesWithout().length }}</strong><span>{{ 'fees.page.statGradesWithout' | translate }}</span></div>
+      </button>
+      <div class="fee-stat">
+        <span class="fee-stat__icon" data-tone="info"><i class="pe-7s-note2"></i></span>
+        <div><strong>{{ stats().mandatory }} / {{ stats().optional }}</strong><span>{{ 'fees.page.statMandatoryOptional' | translate }}</span></div>
+      </div>
+    </div>
+
+    <!-- Grades of the year without any fee -->
+    @if (showMissing() && gradesWithout().length > 0) {
+      <div class="card fees-missing mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong><i class="pe-7s-attention text-warning"></i> {{ 'fees.page.missingTitle' | translate }}</strong>
+            <button type="button" class="btn-close" (click)="showMissing.set(false)" [attr.aria-label]="'common.close' | translate"></button>
+          </div>
+          <div class="fees-missing__list">
+            @for (g of gradesWithout(); track g.id) {
+              <div class="fees-missing__item">
+                <div><strong>{{ getName(g) }}</strong><small class="d-block text-muted">{{ stageNameOf(g.stageId) }}</small></div>
+                <button type="button" class="btn btn-sm btn-outline-primary" *appCan="'add'" (click)="navigateToCreate(g.id)">
+                  <i class="pe-7s-plus"></i> {{ 'fees.page.addFees' | translate }}
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Filters -->
-    <div class="card mb-3">
+    <div class="card fees-filters mb-3">
       <div class="card-body">
         <div class="row g-2 align-items-end">
-          <div class="col-lg-3 col-md-6">
-            <label class="form-label small mb-1">{{ 'common.search' | translate }}</label>
-            <input
-              type="search"
-              class="form-control"
-              [value]="searchTerm()"
-              (input)="setFilter('search', $event)"
-              [placeholder]="'fees.searchPlaceholder' | translate"
-            />
+          <div class="col-lg-4 col-md-12">
+            <label class="form-label small mb-1" for="feeSearch">{{ 'common.search' | translate }}</label>
+            <input id="feeSearch" type="search" class="form-control" [value]="searchTerm()" (input)="setFilter('search', $event)"
+                   [placeholder]="'fees.searchPlaceholder' | translate" />
           </div>
-          <div class="col-lg-2 col-md-6">
-            <label class="form-label small mb-1">{{ 'fees.stage' | translate }}</label>
-            <select class="form-select" [value]="stageFilter()" (change)="setFilter('stage', $event)">
+          <div class="col-lg-3 col-md-5">
+            <label class="form-label small mb-1" for="feeStage">{{ 'fees.stage' | translate }}</label>
+            <select id="feeStage" class="form-select" [value]="stageFilter()" (change)="setFilter('stage', $event)">
               <option value="">{{ 'fees.allStages' | translate }}</option>
-              @for (s of stages(); track s.id) {
-                <option [value]="s.id">{{ getName(s) }}</option>
-              }
+              @for (s of stages(); track s.id) { <option [value]="s.id">{{ getName(s) }}</option> }
             </select>
           </div>
-          <div class="col-lg-2 col-md-4">
-            <label class="form-label small mb-1">{{ 'fees.grade' | translate }}</label>
-            <select class="form-select" [value]="gradeFilter()" (change)="setFilter('grade', $event)">
+          <div class="col-lg-3 col-md-5">
+            <label class="form-label small mb-1" for="feeGrade">{{ 'fees.grade' | translate }}</label>
+            <select id="feeGrade" class="form-select" [value]="gradeFilter()" (change)="setFilter('grade', $event)">
               <option value="">{{ 'fees.allGrades' | translate }}</option>
-              @for (g of filterGrades(); track g.id) {
-                <option [value]="g.id">{{ getName(g) }}</option>
-              }
+              @for (g of filterGrades(); track g.id) { <option [value]="g.id">{{ getName(g) }}</option> }
             </select>
           </div>
-          <div class="col-lg-2 col-md-4">
-            <label class="form-label small mb-1">{{ 'fees.type' | translate }}</label>
-            <select class="form-select" [value]="typeFilter()" (change)="setFilter('type', $event)">
-              <option value="">{{ 'fees.allTypes' | translate }}</option>
-              @for (t of feeTypes; track t.value) {
-                <option [value]="t.value">{{ t.key | translate }}</option>
-              }
-            </select>
-          </div>
-          <div class="col-lg-2 col-md-4">
-            <label class="form-label small mb-1">{{ 'fees.requirement' | translate }}</label>
-            <select class="form-select" [value]="mandatoryFilter()" (change)="setFilter('mandatory', $event)">
-              <option value="">{{ 'fees.all' | translate }}</option>
-              <option value="mandatory">{{ 'fees.mandatory' | translate }}</option>
-              <option value="optional">{{ 'fees.optional' | translate }}</option>
-            </select>
-          </div>
-          <div class="col-lg-1 col-md-12 text-lg-end">
-            <button
-              type="button"
-              class="btn btn-outline-secondary w-100"
-              (click)="clearFilters()"
-              [disabled]="!hasActiveFilters()"
-            >
+          <div class="col-lg-2 col-md-2">
+            <button type="button" class="btn btn-outline-secondary w-100" (click)="clearFilters()" [disabled]="!hasActiveFilters()">
               {{ 'fees.clear' | translate }}
             </button>
           </div>
         </div>
+
+        <!-- Type and requirement as chips -->
+        <div class="fee-chips mt-3">
+          <button type="button" class="fee-chip" [class.active]="typeFilter() === ''" (click)="typeFilter.set('')">
+            {{ 'fees.allTypes' | translate }} <span class="count">{{ typeCount(null) }}</span>
+          </button>
+          @for (t of feeTypes; track t.value) {
+            @if (typeCount(t.value) > 0 || typeFilter() === '' + t.value) {
+              <button type="button" class="fee-chip" [class.active]="typeFilter() === '' + t.value" (click)="typeFilter.set('' + t.value)">
+                <i [class]="typeLook(t.value).icon" [style.color]="typeLook(t.value).color"></i>
+                {{ t.key | translate }} <span class="count">{{ typeCount(t.value) }}</span>
+              </button>
+            }
+          }
+          <span class="fee-chips__sep"></span>
+          <div class="btn-group btn-group-sm fee-requirement" role="group" [attr.aria-label]="'fees.requirement' | translate">
+            <button type="button" class="btn" [class.active]="mandatoryFilter() === ''" (click)="mandatoryFilter.set('')">{{ 'fees.all' | translate }}</button>
+            <button type="button" class="btn" [class.active]="mandatoryFilter() === 'mandatory'" (click)="mandatoryFilter.set('mandatory')">{{ 'fees.mandatory' | translate }}</button>
+            <button type="button" class="btn" [class.active]="mandatoryFilter() === 'optional'" (click)="mandatoryFilter.set('optional')">{{ 'fees.optional' | translate }}</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <p class="text-muted small mb-2">
-      {{ filteredFees().length }} / {{ fees().length }} {{ 'fees.records' | translate }}
-    </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <p class="text-muted small mb-0">{{ filteredFees().length }} / {{ stats().count }} {{ 'fees.records' | translate }}</p>
+      @if (groups().length > 1) {
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-link p-0" (click)="setAllCollapsed(false)">{{ 'fees.page.expandAll' | translate }}</button>
+          <button type="button" class="btn btn-sm btn-link p-0" (click)="setAllCollapsed(true)">{{ 'fees.page.collapseAll' | translate }}</button>
+        </div>
+      }
+    </div>
 
     @if (groups().length === 0) {
-      <div class="card">
-        <div class="card-body text-center text-muted py-4">{{ 'fees.noMatches' | translate }}</div>
-      </div>
+      <div class="card"><div class="card-body text-center text-muted py-4">{{ 'fees.noMatches' | translate }}</div></div>
     }
 
     <!-- One card per grade -->
     @for (group of groups(); track group.gradeId) {
-      <div class="card mb-3">
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div>
-            <h5 class="mb-0">{{ group.gradeName }}</h5>
-            @if (group.stageName) {
-              <small class="text-muted">{{ group.stageName }}</small>
-            }
-          </div>
-          <div class="d-flex flex-wrap gap-2 align-items-center">
+      @let open = expanded().has(group.gradeId);
+      <div class="card grade-card mb-3" [attr.data-grade]="group.gradeId">
+        <div class="grade-card__head">
+          <button type="button" class="grade-card__toggle" (click)="toggleGroup(group.gradeId)" [attr.aria-expanded]="open">
+            <i class="pe-7s-angle-down" [class.closed]="!open"></i>
+            <span class="grade-card__title">
+              <strong>{{ group.gradeName }}</strong>
+              <small>
+                @if (group.stageName) { {{ group.stageName }} · }
+                {{ 'fees.page.feesCount' | translate: { count: group.fees.length } }}
+              </small>
+            </span>
+          </button>
+          <div class="grade-card__totals">
             @for (t of group.mandatoryTotals; track t.currency) {
-              <span class="badge total-mandatory">
-                {{ 'fees.mandatoryTotal' | translate }}: {{ formatAmount(t.amount, t.currency) }}
-              </span>
+              <span class="total total--mandatory"><small>{{ 'fees.mandatoryTotal' | translate }}</small> <strong dir="ltr">{{ formatAmount(t.amount, t.currency) }}</strong></span>
             }
             @for (t of group.allTotals; track t.currency) {
-              <span class="badge total-all">
-                {{ 'fees.allTotal' | translate }}: {{ formatAmount(t.amount, t.currency) }}
-              </span>
+              <span class="total"><small>{{ 'fees.allTotal' | translate }}</small> <strong dir="ltr">{{ formatAmount(t.amount, t.currency) }}</strong></span>
             }
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-primary"
-              *appCan="'add'" (click)="navigateToCreate(group.gradeId)"
-              title="{{ 'fees.addToGrade' | translate }}"
-            >
+          </div>
+          <div class="grade-card__actions">
+            <button type="button" class="btn btn-sm btn-outline-success" (click)="navigateToAssign(group.gradeId)" [title]="'fees.page.assignToGrade' | translate">
+              <i class="pe-7s-users"></i> <span class="d-none d-md-inline">{{ 'fees.page.assignToGrade' | translate }}</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" *appCan="'add'" (click)="navigateToCreate(group.gradeId)" [title]="'fees.addToGrade' | translate">
               <i class="pe-7s-plus"></i>
             </button>
           </div>
         </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table appDataTable [dtSearch]="false" class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>{{ 'common.name' | translate }}</th>
-                  <th>{{ 'fees.type' | translate }}</th>
-                  <th>{{ 'fees.requirement' | translate }}</th>
-                  <th class="text-end">{{ 'fees.amount' | translate }}</th>
-                  <th style="width: 110px;">{{ 'common.actions' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (fee of group.fees; track fee.id) {
-                  <tr>
-                    <td><strong>{{ fee.name }}</strong></td>
-                    <td><span class="badge bg-light text-dark border">{{ typeKey(fee.type) | translate }}</span></td>
-                    <td>
-                      @if (fee.isMandatory) {
-                        <span class="badge bg-primary">{{ 'fees.mandatory' | translate }}</span>
-                      } @else {
-                        <span class="badge bg-secondary">{{ 'fees.optional' | translate }}</span>
-                      }
-                    </td>
-                    <td class="text-end text-nowrap fw-semibold">{{ formatAmount(fee.amount, fee.currency) }}</td>
-                    <td>
-                      <div class="btn-group btn-group-sm" role="group">
-                        <button
-                          class="btn btn-outline-primary"
-                          *appCan="'edit'" (click)="navigateToEdit(fee.id)"
-                          title="{{ 'common.edit' | translate }}"
-                          [disabled]="isDeleting()"
-                        >
-                          <i class="pe-7s-note"></i>
-                        </button>
-                        <button
-                          class="btn btn-outline-danger"
-                          *appCan="'delete'" (click)="openDeleteConfirmation(fee, deleteModal)"
-                          title="{{ 'common.delete' | translate }}"
-                          [disabled]="isDeleting()"
-                        >
-                          <i class="pe-7s-trash"></i>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+
+        @if (open) {
+          <div class="grade-card__fees">
+            @for (fee of group.fees; track fee.id) {
+              <div class="fee-row">
+                <span class="fee-row__icon" [style.color]="typeLook(fee.type).color" [style.background]="typeLook(fee.type).color + '1f'">
+                  <i [class]="typeLook(fee.type).icon"></i>
+                </span>
+                <div class="fee-row__name">
+                  <strong>{{ fee.name }}</strong>
+                  <small>
+                    {{ typeKey(fee.type) | translate }}
+                    @if (fee.isMandatory) {
+                      <span class="badge rounded-pill bg-primary ms-1">{{ 'fees.mandatory' | translate }}</span>
+                    } @else {
+                      <span class="badge rounded-pill bg-light text-dark border ms-1">{{ 'fees.optional' | translate }}</span>
+                    }
+                  </small>
+                </div>
+                <div class="fee-row__amount" dir="ltr">{{ formatAmount(fee.amount, fee.currency) }}</div>
+                <div class="fee-row__actions btn-group btn-group-sm" role="group">
+                  <button class="btn btn-outline-primary" *appCan="'edit'" (click)="navigateToEdit(fee.id)" [title]="'common.edit' | translate" [disabled]="isDeleting()">
+                    <i class="pe-7s-note"></i>
+                  </button>
+                  <button class="btn btn-outline-danger" *appCan="'delete'" (click)="openDeleteConfirmation(fee, deleteModal)" [title]="'common.delete' | translate" [disabled]="isDeleting()">
+                    <i class="pe-7s-trash"></i>
+                  </button>
+                </div>
+              </div>
+            }
           </div>
-        </div>
+        }
       </div>
     }
   }
@@ -213,7 +219,7 @@
 
 <!-- Delete Confirmation Modal -->
 <ng-template #deleteModal let-modal>
-  <div class="modal-header">
+  <div class="modal-header confirm-modal">
     <h4 class="modal-title">{{ 'fees.deleteFee' | translate }}</h4>
     <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>

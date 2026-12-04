@@ -1,4 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+import { HANDLES_ERRORS } from '../interceptors/handles-forbidden';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/stage.model';
@@ -19,6 +22,8 @@ import {
 })
 export class ExamService {
   private readonly examEndpoint = '/api/exam';
+
+  private readonly http = inject(HttpClient);
 
   constructor(private apiService: ApiService) {}
 
@@ -47,6 +52,22 @@ export class ExamService {
 
   update(request: UpdateExamRequest): Observable<ExamSingleResponse> {
     return this.apiService.put<ExamSingleResponse>(`${this.examEndpoint}/update`, request);
+  }
+
+  /** Midterm / Final: parents see the result from now on, and are notified */
+  approveResult(id: string): Observable<ExamSingleResponse> {
+    return this.approval(id, 'approve-result');
+  }
+
+  /** Hidden from parents again; scores can be changed */
+  unapproveResult(id: string): Observable<ExamSingleResponse> {
+    return this.approval(id, 'unapprove-result');
+  }
+
+  /** The page shows the refusal itself */
+  private approval(id: string, action: string): Observable<ExamSingleResponse> {
+    return this.http.post<ExamSingleResponse>(environment.gatewayUrl + this.examEndpoint + '/' + id + '/' + action, {},
+      { context: new HttpContext().set(HANDLES_ERRORS, true) });
   }
 
   delete(id: string): Observable<ExamSingleResponse> {

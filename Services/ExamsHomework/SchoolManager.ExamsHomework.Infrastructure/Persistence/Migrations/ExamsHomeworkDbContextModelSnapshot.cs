@@ -22,6 +22,44 @@ namespace SchoolManager.ExamsHomework.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.CommitteeStudent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CommitteeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("GradeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("SeatNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommitteeId");
+
+                    b.HasIndex("AcademicYearId", "SeatNumber")
+                        .IsUnique()
+                        .HasFilter("[SeatNumber] IS NOT NULL");
+
+                    b.HasIndex("AcademicYearId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("CommitteeStudents", (string)null);
+                });
+
             modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.Exam", b =>
                 {
                     b.Property<Guid>("Id")
@@ -50,10 +88,19 @@ namespace SchoolManager.ExamsHomework.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("GradeId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsResultApproved")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("Month")
                         .HasColumnType("int");
 
                     b.Property<Guid?>("OriginalExamId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResultApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResultApprovedBy")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("SectionId")
@@ -82,7 +129,126 @@ namespace SchoolManager.ExamsHomework.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AcademicYearId", "GradeId", "SectionId");
+
                     b.ToTable("Exams", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamAttendance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly?>("CheckInTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("CheckOutTime")
+                        .HasColumnType("time");
+
+                    b.Property<Guid>("CommitteeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ExamId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RecordedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RecordedByType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommitteeId");
+
+                    b.HasIndex("ExamId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("ExamAttendances", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamCommittee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CommitteeNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("GradeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SchoolName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("StageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcademicYearId", "CommitteeNumber")
+                        .IsUnique();
+
+                    b.ToTable("ExamCommittees", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamCommitteeProctor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CommitteeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ExamId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProctorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ProctorType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommitteeId");
+
+                    b.HasIndex("ProctorType", "ProctorId");
+
+                    b.HasIndex("ExamId", "CommitteeId", "ProctorType", "ProctorId")
+                        .IsUnique();
+
+                    b.ToTable("ExamCommitteeProctors", (string)null);
                 });
 
             modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamResult", b =>
@@ -101,6 +267,8 @@ namespace SchoolManager.ExamsHomework.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
 
                     b.HasIndex("ExamId", "StudentId");
 
@@ -250,6 +418,47 @@ namespace SchoolManager.ExamsHomework.Infrastructure.Persistence.Migrations
                     b.ToTable("OutboxMessages", (string)null);
                 });
 
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.CommitteeStudent", b =>
+                {
+                    b.HasOne("SchoolManager.ExamsHomework.Domain.ExamCommittee", null)
+                        .WithMany()
+                        .HasForeignKey("CommitteeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("CommitteeStudentId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("CommitteeStudentId");
+
+                            b1.ToTable("CommitteeStudents");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CommitteeStudentId");
+                        });
+
+                    b.Navigation("AuditInfo")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.Exam", b =>
                 {
                     b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
@@ -283,6 +492,139 @@ namespace SchoolManager.ExamsHomework.Infrastructure.Persistence.Migrations
 
                     b.Navigation("AuditInfo")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamAttendance", b =>
+                {
+                    b.HasOne("SchoolManager.ExamsHomework.Domain.ExamCommittee", null)
+                        .WithMany()
+                        .HasForeignKey("CommitteeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SchoolManager.ExamsHomework.Domain.Exam", null)
+                        .WithMany()
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("ExamAttendanceId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("ExamAttendanceId");
+
+                            b1.ToTable("ExamAttendances");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExamAttendanceId");
+                        });
+
+                    b.Navigation("AuditInfo")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamCommittee", b =>
+                {
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("ExamCommitteeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("ExamCommitteeId");
+
+                            b1.ToTable("ExamCommittees");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExamCommitteeId");
+                        });
+
+                    b.Navigation("AuditInfo")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamCommitteeProctor", b =>
+                {
+                    b.HasOne("SchoolManager.ExamsHomework.Domain.ExamCommittee", "Committee")
+                        .WithMany()
+                        .HasForeignKey("CommitteeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SchoolManager.ExamsHomework.Domain.Exam", "Exam")
+                        .WithMany()
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("BuildingBlocks.AuditInfo", "AuditInfo", b1 =>
+                        {
+                            b1.Property<Guid>("ExamCommitteeProctorId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("CreatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("CreatedBy");
+
+                            b1.Property<DateTime>("CreatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("CreatedOn");
+
+                            b1.Property<Guid?>("UpdatedBy")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("UpdatedBy");
+
+                            b1.Property<DateTime?>("UpdatedOn")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("UpdatedOn");
+
+                            b1.HasKey("ExamCommitteeProctorId");
+
+                            b1.ToTable("ExamCommitteeProctors");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExamCommitteeProctorId");
+                        });
+
+                    b.Navigation("AuditInfo")
+                        .IsRequired();
+
+                    b.Navigation("Committee");
+
+                    b.Navigation("Exam");
                 });
 
             modelBuilder.Entity("SchoolManager.ExamsHomework.Domain.ExamResult", b =>

@@ -37,6 +37,9 @@ namespace SchoolManager.Management.Infrastructure
 				.ToListAsync(cancellationToken);
 		}
 
+		public Task<List<Student>> GetLookupAsync(System.Linq.Expressions.Expression<Func<Student, bool>> filter, CancellationToken cancellationToken = default)
+			=> _dbSet.AsNoTracking().Where(filter).ToListAsync(cancellationToken);
+
 		public async Task<Student?> GetByIdWithAcademicInfoAsync(Guid id, CancellationToken cancellationToken = default)
 		{
 			return await _dbSet

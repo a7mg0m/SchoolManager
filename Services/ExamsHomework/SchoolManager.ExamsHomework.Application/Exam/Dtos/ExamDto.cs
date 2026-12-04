@@ -25,5 +25,9 @@ namespace SchoolManager.ExamsHomework.Application
         public double Weight { get; set; }
         public double SuccessScore { get; set; }
         public string? AnswerModelUrl { get; set; }
+        /// <summary>Midterm / Final / Second final: parents see the results once approved</summary>
+        public bool IsResultApproved { get; set; }
+        public DateTime? ResultApprovedAt { get; set; }
+        public Guid? ResultApprovedBy { get; set; }
     }
 }

@@ -25,6 +25,11 @@ public sealed class StudentFee : BaseEntity
     public string? WaiveReason { get; private set; }
     public DateTime? WaivedAt { get; private set; }
 
+    private readonly List<StudentFeeItem> _items = new();
+
+    /// <summary>The grade / school fees this student fee was made of (none for a bus fee or an older student fee)</summary>
+    public IReadOnlyCollection<StudentFeeItem> Items => _items;
+
     // Derived values (not stored – see StudentFeeConfiguration: Ignore)
     public Money NetAmount => new(Math.Max(TotalAmount.Amount - DiscountAmount.Amount, 0), TotalAmount.Currency);
     public Money Balance => new(Math.Max(NetAmount.Amount - PaidAmount.Amount - WaivedAmount, 0), TotalAmount.Currency);
@@ -34,7 +39,8 @@ public sealed class StudentFee : BaseEntity
     /// <summary>
     /// Assigns fees to a student. <paramref name="total"/> is the sum of the assigned fees.
     /// </summary>
-    public static StudentFee Assign(Guid studentId, Money total, decimal discount, DateTime dueDate, Guid? academicYearId = null)
+    public static StudentFee Assign(Guid studentId, Money total, decimal discount, DateTime dueDate, Guid? academicYearId = null,
+        IEnumerable<StudentFeeItem>? items = null)
     {
         if (studentId == Guid.Empty)
             throw new DomainException("Student is required.");
@@ -56,6 +62,9 @@ public sealed class StudentFee : BaseEntity
             PaidAmount = Money.Zero(total.Currency),
             DueDate = dueDate
         };
+
+        if (items is not null)
+            fee._items.AddRange(items);
 
         // A 100% discount leaves nothing to pay
         fee.Status = fee.NetAmount.Amount == 0 ? FeeStatus.Waived : FeeStatus.Pending;

@@ -1,9 +1,10 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using BuildingBlocks;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace SchoolManager.Management.Infrastructure
+namespace BuildingBlocks
 {
     /// <summary>
     /// Asks the Identity service (GET api/group-permission/my-menu, through the gateway) for the menu of the user who
@@ -61,5 +62,19 @@ namespace SchoolManager.Management.Infrastructure
 
         /// <summary>"Management/Students/" -> "/management/students" (as the admin site does)</summary>
         private static string Normalize(string route) => "/" + route.Trim().Trim('/').ToLowerInvariant();
+    }
+
+    public static class PermissionServiceCollectionExtensions
+    {
+        /// <summary>Employee permissions for [RequirePermission], read from the Identity service (IdentityService:BaseUrl, the gateway)</summary>
+        public static IServiceCollection AddIdentityPermissionChecker(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.AddHttpClient<IPermissionChecker, IdentityPermissionChecker>(client =>
+            {
+                client.BaseAddress = new Uri(configuration["IdentityService:BaseUrl"] ?? "http://localhost:53607/");
+                client.Timeout = TimeSpan.FromSeconds(10);
+            });
+            return services;
+        }
     }
 }

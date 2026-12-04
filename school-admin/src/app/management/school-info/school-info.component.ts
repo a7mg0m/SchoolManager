@@ -30,12 +30,17 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
   /** Translation key */
   locationError = signal<string | null>(null);
 
-  /** Printed on the students' insurance cards (lengths as on the server) */
-  readonly cardFields: { name: keyof SchoolCardDetails; max: number }[] = [
+  /** Shown in the apps and on the insurance cards (lengths as on the server) */
+  readonly placeFields: { name: 'governorate' | 'city' | 'principalName'; max: number }[] = [
     { name: 'governorate', max: 100 },
+    { name: 'city', max: 100 },
+    { name: 'principalName', max: 200 }
+  ];
+
+  /** Printed only on the students' insurance cards (lengths as on the server) */
+  readonly cardFields: { name: keyof SchoolCardDetails; max: number }[] = [
     { name: 'specialistClinic', max: 200 },
     { name: 'hospital', max: 200 },
-    { name: 'principalName', max: 200 },
     { name: 'insuranceBranchManager', max: 200 }
   ];
   /** The saved card details could not be loaded: they can't be edited, and saving does not change them */
@@ -72,6 +77,9 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
       email: ['', Validators.email],
       phone: ['', Validators.pattern(/^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/)],
       address: ['', Validators.maxLength(300)],
+      governorate: ['', Validators.maxLength(100)],
+      city: ['', Validators.maxLength(100)],
+      principalName: ['', Validators.maxLength(200)],
       logo: [null],
       latitude: [null as number | null, [Validators.min(-90), Validators.max(90)]],
       longitude: [null as number | null, [Validators.min(-180), Validators.max(180)]],
@@ -254,7 +262,10 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
       email: schoolInfo.email || '',
       logo: schoolInfo.logo || null,
       latitude: schoolInfo.latitude ?? null,
-      longitude: schoolInfo.longitude ?? null
+      longitude: schoolInfo.longitude ?? null,
+      governorate: schoolInfo.governorate || '',
+      city: schoolInfo.city || '',
+      principalName: schoolInfo.principalName || ''
     });
     this.logoPreview.set(this.toImageSrc(schoolInfo.logo));
     this.logoError.set(null);
@@ -334,7 +345,9 @@ export class SchoolInfoComponent implements OnInit, OnDestroy {
       ...schoolValue,
       logo: this.form.value.logo || null,
       latitude: SchoolInfoComponent.toNumber(this.form.value.latitude),
-      longitude: SchoolInfoComponent.toNumber(this.form.value.longitude)
+      longitude: SchoolInfoComponent.toNumber(this.form.value.longitude),
+      // Trimmed; empty is saved as nothing
+      ...Object.fromEntries(this.placeFields.map(p => [p.name, (this.form.value[p.name] ?? '').trim() || null]))
     };
 
     if (this.isEditMode()) {

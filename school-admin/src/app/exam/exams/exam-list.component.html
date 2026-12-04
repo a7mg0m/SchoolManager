@@ -126,6 +126,15 @@
                       @if (exam.month) {
                         <div class="small text-muted mt-1">{{ ('exams.months.' + exam.month) | translate }}</div>
                       }
+                      @if (isGradeWide(exam.examType)) {
+                        <div class="small mt-1">
+                          @if (exam.isResultApproved) {
+                            <span class="text-success"><i class="pe-7s-check"></i> {{ 'committees.approved' | translate }}</span>
+                          } @else {
+                            <span class="text-warning">{{ 'committees.notApproved' | translate }}</span>
+                          }
+                        </div>
+                      }
                     </td>
                     <td>{{ stageName(exam) }}</td>
                     <td>
@@ -185,6 +194,18 @@
                           <i class="pe-7s-trash"></i>
                         </button>
                       </div>
+                      @if (isGradeWide(exam.examType)) {
+                        <div class="btn-group btn-group-sm d-flex mt-1" role="group">
+                          <button class="btn btn-outline-info" (click)="openCommittees(exam)" [title]="'committees.examCommittees' | translate">
+                            <i class="pe-7s-culture"></i>
+                          </button>
+                          <button class="btn" *appCan="'edit'" [class.btn-outline-success]="!exam.isResultApproved" [class.btn-success]="exam.isResultApproved"
+                                  (click)="toggleApproval(exam)" [disabled]="isApproving()"
+                                  [title]="(exam.isResultApproved ? 'committees.unapprove' : 'committees.approve') | translate">
+                            <i class="pe-7s-check"></i>
+                          </button>
+                        </div>
+                      }
                     </td>
                   </tr>
                 }
@@ -199,7 +220,7 @@
 
 <!-- Delete Confirmation Modal -->
 <ng-template #deleteModal let-modal>
-  <div class="modal-header">
+  <div class="modal-header confirm-modal">
     <h4 class="modal-title">{{ 'exams.deleteExam' | translate }}</h4>
     <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>

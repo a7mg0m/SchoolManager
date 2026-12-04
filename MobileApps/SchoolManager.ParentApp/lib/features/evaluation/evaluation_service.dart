@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/academic_year/academic_year_controller.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/config.dart';
 import '../../core/i18n/app_language.dart';
@@ -18,7 +19,7 @@ class TeacherSubjectRef {
   String get name => pickLang(nameAr, nameEn);
 }
 
-/// A teacher of the child (GET /api/student/my-teachers, the ones teaching this child)
+/// A teacher of the child (GET /api/student/my-teachers?studentId=, the teachers of the child's section timetable)
 class ChildTeacher {
   const ChildTeacher({required this.id, required this.nameAr, required this.nameEn, this.subjects = const []});
 
@@ -230,7 +231,10 @@ class EvaluationService {
 
   /// The teachers who teach [studentId]
   Future<List<ChildTeacher>> getChildTeachers(String studentId) async {
-    final body = await _send((h) => http.get(Uri.parse('$_api/student/my-teachers'), headers: h),
+    // Only the teachers of this child's section timetable (year / semester chosen in the app), not the whole grade
+    final uri = AcademicYearController.instance
+        .withYear(Uri.parse('$_api/student/my-teachers').replace(queryParameters: {'studentId': studentId}));
+    final body = await _send((h) => http.get(uri, headers: h),
         failed: tr('تعذر تحميل المعلمين.', 'Could not load the teachers.'));
     final data = body['data'];
     if (data is! List) throw EvaluationException(_unexpected);

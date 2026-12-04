@@ -47,6 +47,12 @@ namespace SchoolManager.Management.Application
 			// Login account (created by the Identity service): login name kept here, password only as a hash
 			entity.SetLoginName(await ParentAccount.ValidateLoginNameAsync(command.LoginName, entity.Id, _repository));
 			var passwordHash = ParentAccount.HashPassword(command.Password, required: true);
+			if (await StudentAccount.UsedByStudentAsync(entity.LoginName!, _studentRepository))
+				throw new ParentAccountException(ParentAccount.LoginNameExists);
+
+			// Students' own logins (parent app)
+			var takenLogins = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entity.LoginName! };
+			var studentAccounts = new List<StudentAccountIntegrationEvent>();
 
 			foreach (var s in command.Students)
 			{
@@ -58,7 +64,7 @@ namespace SchoolManager.Management.Application
 					s.DateOfBirth,
 					s.NationalId,
 					s.Gender,
-					s.PhoneNumber,
+					s.PhoneNumber ?? string.Empty,
 					s.Email,
 					s.Address,
 					grade.StageId,
@@ -69,12 +75,16 @@ namespace SchoolManager.Management.Application
 					new AuditInfo(DateTime.Now, _currentUser.UserId));
 				student.SetLocation(s.Latitude, s.Longitude);
 				entity.Students.Add(student);
+				if (await StudentAccount.ApplyAsync(student, entity, s, takenLogins, _repository, _studentRepository, _currentUser.UserId) is { } account)
+					studentAccounts.Add(account);
 			}
 
 			await _repository.AddAsync(entity);
 
 			_outbox.Enqueue(Topics.ManagementParents, entity.Id.ToString(),
 				ParentEventFactory.From(entity, ParentChangeType.Created, _currentUser.UserId, passwordHash));
+			foreach (var account in studentAccounts)
+				_outbox.Enqueue(Topics.ManagementStudents, account.StudentId.ToString(), account);
 
 			await _unitOfWork.SaveChangesAsync();
 

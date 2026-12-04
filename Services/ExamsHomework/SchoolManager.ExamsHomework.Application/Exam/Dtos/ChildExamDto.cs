@@ -27,7 +27,10 @@ namespace SchoolManager.ExamsHomework.Application
         public double SuccessScore { get; set; }
         public string? AnswerModelUrl { get; set; }
 
-        /// <summary>The child's score; null until the result is entered.</summary>
+        /// <summary>The result is not approved yet (Midterm / Final): no score is shown until it is</summary>
+        public bool ResultPending { get; set; }
+
+        /// <summary>The child's score; null until the result is entered (and, for parents, approved).</summary>
         public double? Score { get; set; }
         public bool? IsPassed { get; set; }
         /// <summary>Score as a percentage of the full mark (0..100); null without a score.</summary>

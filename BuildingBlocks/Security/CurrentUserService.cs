@@ -37,6 +37,8 @@ namespace BuildingBlocks
 
         public Guid? ParentId => FindGuidClaim(AppClaimTypes.ParentId);
 
+        public Guid? StudentId => FindGuidClaim(AppClaimTypes.StudentId);
+
         public Guid? BusId => FindGuidClaim(AppClaimTypes.BusId);
 
         public Guid? RoleId => FindGuidClaim(AppClaimTypes.RoleId);
@@ -53,6 +55,15 @@ namespace BuildingBlocks
         public bool IsStaff =>
             RoleId is Guid role && !AppRoles.Contains(role)
             && ParentId is null && TeacherId is null && BusId is null;
+
+        public bool IsService =>
+            User?.Identity?.IsAuthenticated == true
+            && !IsAuthenticated
+            && !string.IsNullOrWhiteSpace(FindClaim(ServiceToken.ClaimType))
+            && string.IsNullOrWhiteSpace(FindClaim(AppClaimTypes.ParentId))
+            && string.IsNullOrWhiteSpace(FindClaim(AppClaimTypes.StudentId))
+            && string.IsNullOrWhiteSpace(FindClaim(AppClaimTypes.TeacherId))
+            && string.IsNullOrWhiteSpace(FindClaim(AppClaimTypes.BusId));
 
         /// <summary>Id from a custom claim, only for an authenticated user; null when missing or not a Guid.</summary>
         private Guid? FindGuidClaim(string type) =>

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, forkJoin, timer } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -10,6 +10,8 @@ import { SectionService } from '../../core/services/section.service';
 import { SubjectService } from '../../core/services/subject.service';
 import { LanguageService } from '../../ThemeOptions/store/language.service';
 import { Exam, EXAM_TYPES, ExamType } from '../../core/models/exam.model';
+import { ExamCommitteeService } from '../../core/services/exam-committee.service';
+import { ATTENDANCE_STATUSES, ExamAttendanceStatus, isGradeWide } from '../../core/models/exam-committee.model';
 import { ExamResult, StudentScore } from '../../core/models/exam-result.model';
 import { Student } from '../../core/models/student.model';
 import { Grade } from '../../core/models/grade.model';
@@ -109,6 +111,24 @@ export class ExamResultsComponent implements OnInit, OnDestroy {
     };
   });
 
+  /** Midterm / Final: each student's attendance, to flag the absent ones */
+  readonly attendance = signal(new Map<string, ExamAttendanceStatus>());
+  private readonly committeeService = inject(ExamCommitteeService);
+
+  private loadAttendance(exam: Exam): void {
+    this.attendance.set(new Map());
+    if (!isGradeWide(exam.examType)) return;
+    this.committeeService.examAttendance(exam.id).subscribe({
+      next: list => this.attendance.set(new Map(list.map(a => [a.studentId, a.status]))),
+      error: () => {}
+    });
+  }
+
+  attendanceOf(studentId: string) {
+    const status = this.attendance().get(studentId);
+    return status && status !== ExamAttendanceStatus.Present ? ATTENDANCE_STATUSES.find(s => s.value === status) ?? null : null;
+  }
+
   constructor(
     private examService: ExamService,
     private examResultService: ExamResultService,
@@ -167,6 +187,7 @@ export class ExamResultsComponent implements OnInit, OnDestroy {
 
           const exam = res.exam.data;
           this.exam.set(exam);
+          this.loadAttendance(exam);
           if (exam.examType !== ExamType.SecondFinal) {
             this.finalScores.set(null);
             this.buildRows(exam, res.students.data || [], res.results.data || []);

@@ -29,6 +29,18 @@ namespace SchoolManager.Management.API.Controllers
 			_medicalProfileValidator = medicalProfileValidator;
 		}
 
+		/// <summary>
+		/// Creates a User and UserProfile (Identity service) for every student: students without a login get their
+		/// National ID as login name and first password; the rest are re-sent. Safe to call more than once.
+		/// </summary>
+		[StaffOnly]
+		[HttpPost("sync-accounts")]
+		public async Task<IActionResult> SyncAccounts(CancellationToken cancellationToken)
+		{
+			var result = await _mediator.Send(new SyncStudentAccountsCommand(), cancellationToken);
+			return Ok(new ApiResponse { message = "Sync Queued", data = result });
+		}
+
 		[StaffOnly]
 		[HttpGet("get-all")]
 		public async Task<ActionResult<List<StudentDto>>> GetAll(CancellationToken cancellationToken)
@@ -48,7 +60,7 @@ namespace SchoolManager.Management.API.Controllers
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
 
-			var result = await _mediator.Send(new GetMyChildrenQuery(parentId), cancellationToken);
+			var result = await _mediator.Send(new GetMyChildrenQuery(parentId, _currentUser.StudentId), cancellationToken);
 			return Ok(new ApiResponse { data = result });
 		}
 
@@ -70,6 +82,28 @@ namespace SchoolManager.Management.API.Controllers
 				request?.SectionIds ?? new List<Guid>(),
 				request?.StudentIds ?? new List<Guid>()), cancellationToken);
 			return Ok(new ApiResponse { data = result });
+		}
+
+		/// <summary>
+		/// For the Exams service (its service token) or staff: names and where the given students study (at most 5000).
+		/// </summary>
+		[StaffOrService]
+		[HttpPost("lookup")]
+		public async Task<IActionResult> Lookup([FromBody] List<Guid>? ids, CancellationToken cancellationToken)
+		{
+			if (ids is null || ids.Count > 5000)
+				return BadRequest(new ApiResponse(400, "TooManyStudents"));
+			return Ok(new ApiResponse { data = await _mediator.Send(new GetStudentLookupQuery(ids), cancellationToken) });
+		}
+
+		/// <summary>For the Exams service (its service token) or staff: the active students of a grade in a year</summary>
+		[StaffOrService]
+		[HttpGet("by-grade")]
+		public async Task<IActionResult> ByGrade([FromQuery] Guid academicYearId, [FromQuery] Guid gradeId, CancellationToken cancellationToken)
+		{
+			if (academicYearId == Guid.Empty || gradeId == Guid.Empty)
+				return BadRequest(new ApiResponse(400, "AcademicYearAndGradeRequired"));
+			return Ok(new ApiResponse { data = await _mediator.Send(new GetGradeStudentsQuery(academicYearId, gradeId), cancellationToken) });
 		}
 
 		/// <summary>Body of POST api/student/notification-parents</summary>
@@ -107,7 +141,7 @@ namespace SchoolManager.Management.API.Controllers
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
 
-			var result = await _mediator.Send(new GetMyTeachersQuery(parentId, studentId, academicYearId, semesterId), cancellationToken);
+			var result = await _mediator.Send(new GetMyTeachersQuery(parentId, _currentUser.OwnStudentOr(studentId), academicYearId, semesterId), cancellationToken);
 			return Ok(new ApiResponse { data = result });
 		}
 
@@ -121,6 +155,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			var result = await _mediator.Send(new GetChildScheduleQuery(studentId, parentId, DateTime.Now, academicYearId, semesterId), cancellationToken);
 			if (result is null)
@@ -139,6 +176,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			var result = await _mediator.Send(new GetChildTimetableQuery(studentId, parentId, DateTime.Now, academicYearId, semesterId), cancellationToken);
 			if (result is null)
@@ -157,6 +197,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			if (!await _mediator.Send(new IsMyChildQuery(studentId, parentId), cancellationToken))
 				return NotFound(new ApiResponse(404, "StudentNotFound"));
@@ -175,6 +218,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			Response.Headers.CacheControl = "private, no-store";
 			try
@@ -198,6 +244,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			if (!await _mediator.Send(new IsMyChildQuery(studentId, parentId), cancellationToken))
 				return NotFound(new ApiResponse(404, "StudentNotFound"));
@@ -226,6 +275,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			if (!await _mediator.Send(new IsMyChildQuery(studentId, parentId), cancellationToken))
 				return NotFound(new ApiResponse(404, "StudentNotFound"));
@@ -253,6 +305,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			if (!await _mediator.Send(new IsMyChildQuery(studentId, parentId), cancellationToken))
 				return NotFound(new ApiResponse(404, "StudentNotFound"));
@@ -271,6 +326,9 @@ namespace SchoolManager.Management.API.Controllers
 		{
 			if (_currentUser.ParentId is not Guid parentId)
 				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotAParent"));
+			// A student's own login: only themself
+			if (_currentUser.IsOtherStudent(studentId))
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
 
 			if (!await _mediator.Send(new IsMyChildQuery(studentId, parentId), cancellationToken))
 				return NotFound(new ApiResponse(404, "StudentNotFound"));

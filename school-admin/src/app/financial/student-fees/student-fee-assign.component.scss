@@ -1,6 +1,12 @@
-.card {
-  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+.assign-card {
   border: 1px solid #e3e6f0;
+  border-radius: 18px;
+  box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .05);
+
+  .card-header {
+    border-radius: 18px 18px 0 0;
+    font-weight: 600;
+  }
 }
 
 .step {
@@ -10,28 +16,319 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
-  background: var(--bs-primary, #3f6ad8);
+  background: var(--bs-primary, #059669);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: .8rem;
   font-weight: 600;
-  margin-inline-end: 0.4rem;
+  margin-inline-end: .4rem;
 }
 
+/* Progress through the steps */
+.assign-steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  overflow-x: auto;
+
+  li {
+    flex: 1 1 0;
+    min-width: 150px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid #e9ecef;
+    color: #6c757d;
+
+    &.current {
+      border-color: var(--bs-primary, #059669);
+      color: #212529;
+    }
+
+    &.done {
+      color: #212529;
+
+      .assign-steps__dot {
+        background: var(--bs-primary, #059669);
+        color: #fff;
+      }
+    }
+  }
+
+  &__dot {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    background: #f1f3f5;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    small {
+      color: #6c757d;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+/* Grade buttons */
+.grade-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.grade-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  text-align: start;
+  transition: border-color .15s, background .15s;
+
+  small {
+    color: #6c757d;
+  }
+
+  &:hover {
+    border-color: var(--bs-primary, #059669);
+  }
+
+  &.active {
+    border-color: var(--bs-primary, #059669);
+    background: color-mix(in srgb, var(--bs-primary, #059669) 8%, #fff);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--bs-primary, #059669) 25%, transparent);
+  }
+}
+
+/* Student filters */
+.student-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .btn {
+    border-radius: 20px;
+    padding: 3px 12px;
+    background: #f1f3f5;
+    color: #495057;
+    border: 1px solid transparent;
+
+    .count {
+      display: inline-block;
+      min-width: 20px;
+      margin-inline-start: 4px;
+      padding: 0 6px;
+      border-radius: 10px;
+      background: #fff;
+      font-size: .75rem;
+    }
+
+    &.active {
+      color: var(--bs-primary, #059669);
+      background: color-mix(in srgb, var(--bs-primary, #059669) 10%, #fff);
+      border-color: color-mix(in srgb, var(--bs-primary, #059669) 35%, transparent);
+    }
+  }
+}
+
+/* Student / fee lists */
 .pick-list {
-  max-height: 360px;
+  max-height: 380px;
   overflow-y: auto;
+  border: 1px solid #e9ecef;
+  border-radius: 14px;
+}
 
-  .list-group-item {
-    cursor: pointer;
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  margin: 0;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f3f5;
+
+  &:last-child {
+    border-bottom: 0;
   }
 
-  .active-pick {
-    background-color: #f0f5ff;
+  &:hover {
+    background: #f8f9fa;
+  }
+
+  &.active-pick {
+    background: color-mix(in srgb, var(--bs-primary, #059669) 7%, #fff);
   }
 }
 
-.summary {
-  max-width: 420px;
-  margin-inline-start: auto;
+.min-w-0 {
+  min-width: 0;
+}
+
+.avatar,
+.fee-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--bs-primary, #059669);
+  background: color-mix(in srgb, var(--bs-primary, #059669) 12%, #fff);
+}
+
+.fee-icon {
+  border-radius: 10px;
+  font-size: 1.1rem;
+  color: #f08c00;
+  background: rgba(240, 140, 0, .12);
+}
+
+/* Due date presets */
+.due-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .btn {
+    border-radius: 20px;
+    padding: 3px 12px;
+    background: #f1f3f5;
+    color: #495057;
+
+    &.active {
+      color: var(--bs-primary, #059669);
+      background: color-mix(in srgb, var(--bs-primary, #059669) 10%, #fff);
+    }
+  }
+}
+
+/* Side column: discount and due date, then the summary. It stays in view while scrolling only where the
+   screen is tall enough to show all of it (else the assign button could stay below the screen edge) */
+@media (min-width: 1200px) and (min-height: 1080px) {
+  .assign-side {
+    position: sticky;
+    top: 80px;
+  }
+}
+
+/* Summary panel */
+.assign-summary {
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #e3e6f0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .06);
   font-variant-numeric: tabular-nums;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 1.05rem;
+
+    i {
+      font-size: 1.5rem;
+      color: var(--bs-primary, #059669);
+    }
+  }
+
+  dl {
+    margin: 0 0 12px;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+
+    dt {
+      font-weight: normal;
+      color: #6c757d;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+
+  &__money {
+    padding: 10px 0;
+    border-top: 1px dashed #dee2e6;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+    }
+  }
+
+  &__total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bs-primary, #059669) 8%, #fff);
+
+    strong {
+      font-size: 1.3rem;
+      color: var(--bs-primary, #059669);
+    }
+
+    small {
+      color: #6c757d;
+    }
+  }
+
+  &__warn {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: .85rem;
+    color: #7a4a00;
+    background: rgba(240, 140, 0, .1);
+
+    i {
+      font-size: 1.2rem;
+    }
+  }
+
+  &__hint {
+    margin-top: 6px;
+    text-align: center;
+    font-size: .82rem;
+    color: #6c757d;
+  }
+
+  .btn-lg {
+    border-radius: 14px;
+  }
 }
+

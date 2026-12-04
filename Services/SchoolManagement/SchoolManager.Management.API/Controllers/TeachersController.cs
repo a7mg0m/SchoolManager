@@ -156,6 +156,30 @@ namespace SchoolManager.Management.API.Controllers
 		}
 
 		/// <summary>
+		/// Teacher app chat: the personal image of a student the logged-in teacher teaches (the picture of a student
+		/// who chats with their own login). 204 when there is none; 404 when the teacher does not teach the student.
+		/// </summary>
+		[Authorize]
+		[HttpGet("my-student/{studentId:guid}/photo")]
+		public async Task<IActionResult> GetMyStudentPhoto(Guid studentId, CancellationToken cancellationToken)
+		{
+			if (_currentUser.TeacherId is not Guid teacherId)
+				return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(403, "NotATeacher"));
+			if (await _mediator.Send(new GetTaughtStudentQuery(teacherId, studentId), cancellationToken) is null)
+				return NotFound(new ApiResponse(404, "StudentNotTaught"));
+
+			Response.Headers.CacheControl = "private, no-store";
+			var photo = await _mediator.Send(new GetStudentPhotoQuery(studentId), cancellationToken);
+			if (photo is null)
+				return NotFound(new ApiResponse(404, "StudentNotFound"));
+			if (!photo.HasImage || photo.File is null)
+				return NoContent();
+
+			Response.Headers.XContentTypeOptions = "nosniff";
+			return File(photo.File.Content, photo.File.ContentType);
+		}
+
+		/// <summary>
 		/// Teacher app "student activity": the student's profile, class timetable (?academicYearId= / ?semesterId=: the
 		/// year and semester chosen in the app) and the teachers of their grade with their subjects. 404 when the teacher
 		/// does not teach the student.

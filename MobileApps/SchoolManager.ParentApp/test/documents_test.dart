@@ -37,9 +37,8 @@ HealthInsurance _full([String text = 'قيمة']) => HealthInsurance.fromJson({
       'insuranceNumber': '0012-034/05-0006789',
       'years': ['2025 - 2026', '2026 - 2027'],
       'schoolNameAr': text, 'schoolNameEn': text, 'schoolAddress': text,
-      'cardDetails': {
-        'governorate': text, 'specialistClinic': text, 'hospital': text, 'principalName': text, 'insuranceBranchManager': text,
-      },
+      'governorate': text, 'city': text, 'principalName': text,
+      'cardDetails': {'specialistClinic': text, 'hospital': text, 'insuranceBranchManager': text},
     });
 
 Widget _screen(DocumentsService service) => MaterialApp(
@@ -66,6 +65,13 @@ void main() {
     expect(number.textDirection, TextDirection.ltr);
     expect(tester.widget<Text>(find.text('2025 - 2026')).textDirection, TextDirection.ltr);
     expect(find.byKey(const ValueKey('document-birthCertificate')), findsOneWidget);
+  });
+
+  test('Governorate, city and principal come with the school; the rest with the card details', () {
+    final i = HealthInsurance.fromJson({
+      'governorate': ' G ', 'city': 'C', 'principalName': 'P', 'cardDetails': {'hospital': 'H', 'governorate': 'old'},
+    });
+    expect([i.governorate, i.city, i.principalName, i.hospital], ['G', 'C', 'P', 'H']);
   });
 
   testWidgets('No insurance data: no card, the documents are shown', (tester) async {
@@ -148,5 +154,50 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('insurance-logo')), findsNothing);
     expect(find.byKey(const ValueKey('insurance-front')), findsOneWidget);
+  });
+
+  testWidgets('Front is a school ID with the address as footer; the back is the insurance', (tester) async {
+    const longPrincipal = 'مدير تجريبي باسم طويل جداً جداً جداً جداً جداً جداً جداً جداً';
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: SizedBox(
+            width: 360,
+            child: HealthInsuranceCard(
+              insurance: HealthInsurance(
+                number: '1',
+                years: ['2025 - 2026'],
+                schoolNameAr: 'مدرسة تجريبية',
+                schoolNameEn: 'Test school',
+                schoolAddress: 'عنوان تجريبي',
+                principalName: longPrincipal,
+                hospital: 'مستشفى تجريبي',
+                academicYearName: '2025 - 2026',
+              ),
+              studentName: 'طالب تجريبي',
+              gradeName: 'الصف الأول',
+              sectionName: 'فصل أ',
+            ),
+          ),
+        ),
+      ),
+    ));
+    final front = find.byKey(const ValueKey('insurance-front'));
+    final back = find.byKey(const ValueKey('insurance-back'));
+    Finder inFront(String text) => find.descendant(of: front, matching: find.text(text));
+    Finder inBack(String text) => find.descendant(of: back, matching: find.text(text));
+    for (final text in ['طالب تجريبي', 'الصف الأول', 'فصل أ', longPrincipal]) {
+      expect(inFront(text), findsOneWidget, reason: text);
+    }
+    expect(find.descendant(of: front, matching: find.byKey(const ValueKey('insurance-school'))), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('insurance-address')), matching: find.text('عنوان تجريبي')), findsOneWidget);
+    expect(inBack('عنوان تجريبي'), findsNothing);
+    expect(inBack('مستشفى تجريبي'), findsOneWidget);
+    expect(inBack('2025 - 2026'), findsOneWidget);
+    // The long principal's name: one line, made smaller, nothing overflows
+    final principal = find.byKey(const ValueKey('insurance-principal'));
+    expect(tester.getSize(principal).height, lessThan(24));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(front).height, greaterThanOrEqualTo(360 * .63));
   });
 }

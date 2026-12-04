@@ -19,6 +19,7 @@ class AuthSession {
     this.lastName,
     this.email,
     this.parentId,
+    this.studentId,
   });
 
   final String userId;
@@ -30,6 +31,12 @@ class AuthSession {
 
   /// Parent (Management service) this account belongs to; null when the account is not a parent
   final String? parentId;
+
+  /// A student's own login: the student (the app shows only them); null for a parent
+  final String? studentId;
+
+  /// Signed in as a student (not a parent)
+  bool get isStudent => (studentId ?? '').isNotEmpty;
 
   /// Name to greet the parent with (profile name, else login name)
   String get displayName {
@@ -64,6 +71,7 @@ class AuthSession {
         'lastName': lastName,
         'email': email,
         'parentId': parentId,
+        'studentId': studentId,
       };
 
   factory AuthSession.fromJson(Map<String, dynamic> json) => AuthSession(
@@ -74,6 +82,7 @@ class AuthSession {
         lastName: json['lastName'] as String?,
         email: json['email'] as String?,
         parentId: json['parentId'] as String?,
+        studentId: json['studentId'] as String?,
       );
 
   /// From the `data` of POST /api/user/login
@@ -88,6 +97,7 @@ class AuthSession {
       lastName: p['lastName'] as String?,
       email: p['email'] as String?,
       parentId: p['parentId'] as String?,
+      studentId: p['studentId'] as String?,
     );
   }
 }
@@ -278,6 +288,7 @@ class AuthService {
       lastName: lastName,
       email: email,
       parentId: s.parentId,
+      studentId: s.studentId,
     );
     _session = updated;
     try {

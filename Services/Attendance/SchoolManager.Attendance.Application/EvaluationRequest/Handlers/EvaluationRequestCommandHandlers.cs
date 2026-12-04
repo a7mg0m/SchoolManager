@@ -94,7 +94,7 @@ namespace SchoolManager.Attendance.Application
             var entity = await _repository.GetByIdAsync(command.Id);
             if (entity is null) return false;
 
-            if (_currentUser.ParentId != entity.ParentId)
+            if (_currentUser.ParentId != entity.ParentId || _currentUser.IsOtherStudent(entity.StudentId))
                 throw new DomainException("Only the parent who made the request can cancel it.");
 
             entity.Cancel();

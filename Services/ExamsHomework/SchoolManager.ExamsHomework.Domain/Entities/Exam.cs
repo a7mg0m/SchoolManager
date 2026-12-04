@@ -34,6 +34,14 @@ namespace SchoolManager.ExamsHomework.Domain
         /// <summary>Second final only: the Final exam it is the resit of</summary>
         public Guid? OriginalExamId { get; private set; }
 
+        /// <summary>
+        /// Midterm / Final / Second final: the results are hidden from parents until approved (اعتماد النتيجة).
+        /// ResultApprovedAt / By: the last approval (kept when it is withdrawn).
+        /// </summary>
+        public bool IsResultApproved { get; private set; }
+        public DateTime? ResultApprovedAt { get; private set; }
+        public Guid? ResultApprovedBy { get; private set; }
+
         public AuditInfo AuditInfo { get; private set; }
         public List<ExamResult> ExamResults { get; private set; } = new();
 
@@ -64,7 +72,7 @@ namespace SchoolManager.ExamsHomework.Domain
             SubjectId = subjectId;
             StageId = stageId;
             GradeId = gradeId;
-            SectionId = sectionId;
+            SectionId = SectionFor(examType, sectionId);
             AcademicYearId = academicYearId;
             SemesterId = semesterId;
             ExamType = examType;
@@ -99,7 +107,7 @@ namespace SchoolManager.ExamsHomework.Domain
             SubjectId = subjectId;
             StageId = stageId;
             GradeId = gradeId;
-            SectionId = sectionId;
+            SectionId = SectionFor(examType, sectionId);
             AcademicYearId = academicYearId;
             SemesterId = semesterId;
             ExamType = examType;
@@ -118,6 +126,47 @@ namespace SchoolManager.ExamsHomework.Domain
 
         /// <summary>The exam belongs to this teacher (teacher app)</summary>
         public void AssignTeacher(Guid teacherId) => TeacherId = teacherId;
+
+        /// <summary>
+        /// Midterm, Final and Second final exams are for the whole grade (one per grade, subject and year): no section,
+        /// committees and seat numbers, results approved before parents see them.
+        /// </summary>
+        public static bool IsGradeWide(ExamType examType) =>
+            examType is ExamType.MidTerm or ExamType.Final or ExamType.SecondFinal;
+
+        public bool HasCommittees => IsGradeWide(ExamType);
+        public bool NeedsResultApproval => IsGradeWide(ExamType);
+
+        /// <summary>Whether parents may see the results (approved, or a type that needs no approval)</summary>
+        public bool IsResultVisibleToFamily => !NeedsResultApproval || IsResultApproved;
+
+        /// <summary>Same day and overlapping times</summary>
+        public bool OverlapsWith(Exam other) =>
+            ExamDate == other.ExamDate && StartTime < other.EndTime && other.StartTime < EndTime;
+
+        public void ApproveResult(Guid approvedBy, DateTime approvedAt)
+        {
+            if (!NeedsResultApproval) throw new DomainRuleException("ApprovalNotNeeded");
+            if (IsResultApproved) throw new DomainRuleException("ResultAlreadyApproved");
+            IsResultApproved = true;
+            ResultApprovedAt = approvedAt;
+            ResultApprovedBy = approvedBy;
+        }
+
+        public void UnapproveResult()
+        {
+            if (!IsResultApproved) throw new DomainRuleException("ResultNotApproved");
+            IsResultApproved = false;
+        }
+
+        /// <summary>Scores (and the exam itself) can't change once the result is approved: withdraw the approval first</summary>
+        public void EnsureResultsEditable()
+        {
+            if (IsResultApproved) throw new DomainRuleException("ResultApproved");
+        }
+
+        /// <summary>A whole-grade exam has no section</summary>
+        private static Guid? SectionFor(ExamType examType, Guid? sectionId) => IsGradeWide(examType) ? null : sectionId;
 
         /// <summary>Only Monthly exams have a month</summary>
         private static int? MonthFor(ExamType examType, int? month) => examType == ExamType.Monthly ? month : null;

@@ -19,6 +19,9 @@ namespace BuildingBlocks
         /// <summary>Another page: the same action on it is enough too</summary>
         public string? OrRoute { get; set; }
 
+        /// <summary>Another action on the same page(s) that is enough too (e.g. Add or Edit)</summary>
+        public PermissionAction OrAction { get; set; } = PermissionAction.None;
+
         public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
             // Refused by an earlier filter
@@ -38,8 +41,11 @@ namespace BuildingBlocks
             }
 
             var routes = OrRoute is null ? new[] { Route } : new[] { Route, OrRoute };
-            var result = await http.RequestServices.GetRequiredService<IPermissionChecker>()
-                .CheckAsync(http.Request.Headers.Authorization.ToString(), Action, routes, http.RequestAborted);
+            var checker = http.RequestServices.GetRequiredService<IPermissionChecker>();
+            var authorization = http.Request.Headers.Authorization.ToString();
+            var result = await checker.CheckAsync(authorization, Action, routes, http.RequestAborted);
+            if (result == PermissionResult.Denied && OrAction != PermissionAction.None)
+                result = await checker.CheckAsync(authorization, OrAction, routes, http.RequestAborted);
 
             context.Result = result switch
             {

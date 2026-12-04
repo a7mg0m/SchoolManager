@@ -95,6 +95,9 @@
         }
       </div>
 
+      @if (unapprovedFinals() > 0) {
+        <div class="alert alert-warning py-2">{{ 'committees.finalsNotApproved' | translate: { count: unapprovedFinals() } }}</div>
+      }
       @if (finals().length === 0) {
         <div class="alert alert-warning">{{ 'promotion.noFinals' | translate }}</div>
       }

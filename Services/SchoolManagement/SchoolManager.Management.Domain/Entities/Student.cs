@@ -32,6 +32,14 @@ namespace SchoolManager.Management.Domain
         // Parent Info
         public Guid ParentId { get; private set; }
 
+        /// <summary>Login name of the student's own account (parent app), or null when the student has none</summary>
+        public string? LoginName { get; private set; }
+
+        public void SetLoginName(string? loginName)
+        {
+            LoginName = string.IsNullOrWhiteSpace(loginName) ? null : loginName.Trim();
+        }
+
         // Status
         public bool IsActive { get; private set; }
 

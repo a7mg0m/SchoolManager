@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { DialogService } from '../../core/dialog/dialog.service';
 import { TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../ThemeOptions/store/language.service';
 import { Observable } from 'rxjs';
@@ -74,6 +75,8 @@ import { Observable } from 'rxjs';
   standalone: false
 })
 export class ExampleTranslationsComponent implements OnInit {
+  private readonly dialog = inject(DialogService);
+
   isArabic$: Observable<boolean>;
   currentLanguageName$: Observable<string>;
 
@@ -109,7 +112,7 @@ export class ExampleTranslationsComponent implements OnInit {
   // Method example: Translate and show message
   saveData(): void {
     this.translate.get('messages.saved').subscribe((msg) => {
-      alert(msg); // Shows "Saved successfully" or "تم الحفظ بنجاح"
+      this.dialog.alert(msg, { tone: 'success' }); // Shows "Saved successfully" or "تم الحفظ بنجاح"
     });
   }
 

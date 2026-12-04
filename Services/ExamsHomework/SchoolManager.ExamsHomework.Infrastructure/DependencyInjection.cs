@@ -20,6 +20,10 @@ namespace SchoolManager.ExamsHomework.Infrastructure
             services.AddScoped<IHomeworkRepository, HomeworkRepository>();
             services.AddScoped<IHomeworkPublishRepository, HomeworkPublishRepository>();
             services.AddScoped<IHomeworkQuestionRepository, HomeworkQuestionRepository>();
+            services.AddScoped<IExamCommitteeRepository, ExamCommitteeRepository>();
+            services.AddScoped<ICommitteeStudentRepository, CommitteeStudentRepository>();
+            services.AddScoped<IExamCommitteeProctorRepository, ExamCommitteeProctorRepository>();
+            services.AddScoped<IExamAttendanceRepository, ExamAttendanceRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             // Parent app: the parent's children and subject names (Management service, through the gateway)
@@ -28,6 +32,14 @@ namespace SchoolManager.ExamsHomework.Infrastructure
                 client.BaseAddress = new Uri(configuration["ManagementService:BaseUrl"] ?? "http://localhost:53607/");
                 client.Timeout = TimeSpan.FromSeconds(15);
             });
+
+            // Employees (proctors) from the Identity service, and employee permissions ([RequirePermission])
+            services.AddHttpClient<IIdentityClient, IdentityClient>(client =>
+            {
+                client.BaseAddress = new Uri(configuration["IdentityService:BaseUrl"] ?? "http://localhost:53607/");
+                client.Timeout = TimeSpan.FromSeconds(15);
+            });
+            services.AddIdentityPermissionChecker(configuration);
 
             // Kafka: events (homework published → Notification service) are stored in the outbox with the business change,
 

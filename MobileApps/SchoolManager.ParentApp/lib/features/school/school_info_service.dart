@@ -49,6 +49,9 @@ class SchoolInfo {
     required this.nameAr,
     required this.nameEn,
     this.address,
+    this.governorate,
+    this.city,
+    this.principalName,
     this.phone,
     this.email,
     this.logo,
@@ -60,6 +63,9 @@ class SchoolInfo {
   final String nameAr;
   final String nameEn;
   final String? address;
+  final String? governorate;
+  final String? city;
+  final String? principalName;
   final String? phone;
   final String? email;
 
@@ -86,6 +92,9 @@ class SchoolInfo {
         nameAr: (json['nameAr'] as String?)?.trim() ?? '',
         nameEn: (json['nameEn'] as String?)?.trim() ?? '',
         address: _text(json['address']),
+        governorate: _text(json['governorate']),
+        city: _text(json['city']),
+        principalName: _text(json['principalName']),
         phone: _text(json['phone']),
         email: _text(json['email']),
         logo: _bytes(json['logo']),

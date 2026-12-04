@@ -73,7 +73,8 @@ namespace SchoolManager.Management.Application
                                 SectionNameAr = section.Name.Arabic,
                                 SectionNameEn = section.Name.English,
                                 GradeNameAr = grade?.Arabic ?? string.Empty,
-                                GradeNameEn = grade?.English ?? string.Empty
+                                GradeNameEn = grade?.English ?? string.Empty,
+                                HasLogin = !string.IsNullOrEmpty(s.LoginName)
                             };
                         })
                         .ToList()

@@ -77,7 +77,7 @@ namespace SchoolManager.Financial.API.Controllers
             try
             {
                 var ids = await _mediator.Send(
-                    new AssignStudentFeesCommand(dto.StudentIds, dto.FeeIds, dto.DiscountAmount, dto.DueDate, dto.AcademicYearId),
+                    new AssignStudentFeesCommand(dto.StudentIds, dto.FeeIds, dto.DiscountAmount, dto.DueDate, dto.AcademicYearId, dto.DiscountPercent),
                     cancellationToken);
 
                 return Ok(new ApiResponse

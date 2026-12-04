@@ -32,9 +32,14 @@ export interface InsuranceCardData {
   /** Image source of the school's logo (School Info), or null; a logo that can't be shown is left out */
   logoSrc: string | null;
   studentName: string | null;
+  /** Arabic names of the student's grade, class (section) and academic year, for the school ID front */
+  gradeName: string | null;
+  sectionName: string | null;
+  academicYearName: string | null;
   years: string[];
   insuranceNumber: string | null;
   governorate: string | null;
+  city: string | null;
   schoolName: string | null;
   schoolAddress: string | null;
   specialistClinic: string | null;

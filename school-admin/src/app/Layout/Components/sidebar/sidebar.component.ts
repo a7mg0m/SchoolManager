@@ -217,8 +217,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   onNavigate() {
+    // Phones: close the menu once a page is chosen
     if (window.innerWidth < 1200) {
-      this.globals.toggleSidebarMobile.set(true);
+      this.globals.toggleSidebarMobile.set(false);
       this.globals.sidebarHover.set(false);
     }
   }

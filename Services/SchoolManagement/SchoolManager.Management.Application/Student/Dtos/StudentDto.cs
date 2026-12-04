@@ -12,6 +12,9 @@ namespace SchoolManager.Management.Application
         public string Gender { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
         public string? Email { get; set; }
+
+        /// <summary>Login name of the student's own account, or null</summary>
+        public string? LoginName { get; set; }
         public string Address { get; set; } = string.Empty;
         /// <summary>Home location (map pin); both or neither</summary>
         public double? Latitude { get; set; }

@@ -137,8 +137,8 @@ $hic-soft: #eaf7f5;
     display: flex;
     gap: 2.5mm;
     align-items: center;
-    height: 15.5mm;
-    padding: 0 5mm;
+    min-height: 15mm;
+    padding: 0.5mm 5mm;
   }
 
   .hic-emblem {
@@ -158,6 +158,17 @@ $hic-soft: #eaf7f5;
 
   .hic-emblem-heart { fill: $hic-coral; }
 
+  // The school cap on the ID side
+  .hic-emblem-school svg {
+    width: 7mm;
+    height: 7mm;
+    fill: none;
+    stroke: $hic-deep;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .hic-emblem-pulse {
     fill: none;
     stroke: #fff;
@@ -170,9 +181,17 @@ $hic-soft: #eaf7f5;
     margin: 0;
     color: #fff;
     font-family: inherit;
-    font-size: 12.5pt;
+    font-size: 11.5pt;
     font-weight: 800;
     line-height: 1.25;
+    overflow-wrap: anywhere;
+    // Stays readable if a long name runs past the dark waves
+    text-shadow: 0 0 0.6mm $hic-deep, 0 0 1.2mm $hic-deep;
+
+    &.hic-title-long {
+      font-size: 8.5pt;
+      line-height: 1.2;
+    }
 
     span {
       display: block;
@@ -204,13 +223,13 @@ $hic-soft: #eaf7f5;
   .hic-front-body {
     display: flex;
     gap: 5mm;
-    padding: 3.5mm 5mm 0;
+    padding: 2.5mm 5mm 0;
   }
 
   // White frame with a colored ring; overlaps the waves
   .hic-photo {
-    flex: 0 0 29mm;
-    height: 37mm;
+    flex: 0 0 26mm;
+    height: 32mm;
     overflow: hidden;
     border: 1mm solid #fff;
     border-radius: 4mm;
@@ -228,7 +247,7 @@ $hic-soft: #eaf7f5;
   .hic-person {
     flex: 1 1 auto;
     min-width: 0;
-    padding-top: 8.5mm;
+    padding-top: 7mm;
   }
 
   .hic-label {
@@ -255,12 +274,85 @@ $hic-soft: #eaf7f5;
     font-weight: 800;
   }
 
+  // Grade, class, academic year and principal: two columns under the name
+  .hic-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8mm 3mm;
+    margin-bottom: 1.5mm;
+
+    .hic-value {
+      color: $hic-deep;
+      font-size: 8.5pt;
+      font-weight: 700;
+    }
+  }
+
+  .hic-fact {
+    min-width: 0;
+  }
+
+  // Never wraps: the font gets smaller to fit (see fitOneLine)
+  .hic-one-line {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  // The school's address along the bottom of the front
+  .hic-foot {
+    position: relative;
+    display: flex;
+    gap: 1.2mm;
+    align-items: center;
+    justify-content: center;
+    margin: auto 5mm 0;
+    padding-top: 1mm;
+    border-top: 0.2mm solid $hic-mint;
+    color: $hic-deep;
+    font-size: 7pt;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+
+    svg {
+      flex: 0 0 auto;
+      width: 3.2mm;
+      height: 3.2mm;
+      fill: none;
+      stroke: $hic-teal;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .hic-foot-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // Label and year chips on one line
+  .hic-years-row {
+    position: relative;
+    display: flex;
+    gap: 2mm;
+    align-items: center;
+    padding: 1.6mm 5mm 0;
+
+    .hic-label {
+      flex: 0 0 auto;
+    }
+
+    .hic-years {
+      flex: 1 1 auto;
+    }
+  }
+
   .hic-years {
     min-height: 5.5mm;
-    // Clear of the heartbeat line below
-    margin-bottom: 8mm;
-    padding: 0.8mm 0;
-    line-height: 1.9;
+    padding: 0.3mm 0;
+    line-height: 1.7;
   }
 
   .hic-year {
@@ -280,10 +372,30 @@ $hic-soft: #eaf7f5;
   // ----- Back -----
 
   .hic-number-band {
-    padding: 2.5mm 5mm 3mm;
+    padding: 1.6mm 5mm 2mm;
     border-radius: 3.7mm 3.7mm 0 0;
     background: linear-gradient(to left, $hic-deep, $hic-teal);
     text-align: center;
+  }
+
+  .hic-back-title {
+    display: flex;
+    gap: 1.5mm;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.4mm;
+    color: #fff;
+    font-size: 9pt;
+    font-weight: 800;
+
+    svg {
+      flex: 0 0 auto;
+      width: 6mm;
+      height: 6mm;
+      padding: 0.6mm;
+      border-radius: 50%;
+      background: #fff;
+    }
   }
 
   .hic-number-label {
@@ -295,8 +407,8 @@ $hic-soft: #eaf7f5;
 
   // Left to right and unchanged, so the zeros and separators stay in order
   .hic-number {
-    min-height: 7.5mm;
-    padding: 0.4mm 3mm;
+    min-height: 6.5mm;
+    padding: 0.2mm 3mm;
     border: 0;
     border-radius: 4mm;
     color: $hic-deep;
@@ -304,7 +416,7 @@ $hic-soft: #eaf7f5;
     // Plain zeros: a slashed zero can be read as 8
     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
     font-variant-numeric: tabular-nums;
-    font-size: 13pt;
+    font-size: 12pt;
     font-weight: 700;
     letter-spacing: 0.3mm;
     unicode-bidi: isolate;
@@ -314,8 +426,8 @@ $hic-soft: #eaf7f5;
   .hic-details {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.6mm 4mm;
-    padding: 2.5mm 5mm 0;
+    gap: 1.2mm 4mm;
+    padding: 1.6mm 5mm 0;
   }
 
   .hic-wide {

@@ -1,7 +1,7 @@
 <div [ngClass]="{
-'closed-sidebar' : globals.toggleSidebar(),
+'closed-sidebar' : globals.toggleSidebar() && !isPhone(),
 'closed-sidebar-md' : globals.toggleSidebarMobile(),
-'closed-sidebar-open': globals.sidebarHover() || globals.toggleSidebarMobile(),
+'closed-sidebar-open': (globals.sidebarHover() && !isPhone()) || globals.toggleSidebarMobile(),
 'header-menu-open' : globals.toggleHeaderMobile(),
 'fixed-footer' : globals.toggleFixedFooter()
 }" [class]="'app-container app-theme-white'">

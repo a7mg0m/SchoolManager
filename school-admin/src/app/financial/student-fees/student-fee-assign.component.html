@@ -1,23 +1,18 @@
-<div class="container-fluid">
-  <div class="row mb-4">
-    <div class="col">
-      <button type="button" class="btn btn-link px-0 mb-1" (click)="navigateBack()">
-        <i class="pe-7s-angle-left"></i> {{ 'studentFees.backToAll' | translate }}
-      </button>
-      <h2>{{ 'studentFees.assign.title' | translate }}</h2>
-      <p class="text-muted mb-0">{{ 'studentFees.assign.subtitle' | translate }}</p>
-    </div>
+<div class="container-fluid assign-page">
+  <div class="mb-3">
+    <button type="button" class="btn btn-link px-0 mb-1" (click)="navigateBack()">
+      <i class="pe-7s-angle-left"></i> {{ 'studentFees.backToAll' | translate }}
+    </button>
+    <h2 class="mb-1">{{ 'studentFees.assign.title' | translate }}</h2>
+    <p class="text-muted mb-0">{{ 'studentFees.assign.subtitle' | translate }}</p>
   </div>
 
-  <!-- Success Alert -->
   @if (successMessage()) {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
       <strong>{{ 'common.success' | translate }}:</strong> {{ successMessage() }}
       <button type="button" class="btn-close" (click)="successMessage.set(null)"></button>
     </div>
   }
-
-  <!-- Error Alert -->
   @if (errorMessage()) {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
       <strong>{{ 'common.error' | translate }}:</strong> {{ errorMessage() }}
@@ -27,225 +22,255 @@
 
   @if (isLoading()) {
     <div class="text-center py-5">
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">{{ 'common.loading' | translate }}</span>
-      </div>
+      <div class="spinner-border" role="status"><span class="visually-hidden">{{ 'common.loading' | translate }}</span></div>
     </div>
-  }
-
-  @if (!isLoading()) {
+  } @else {
     <!-- Fees are assigned for the academic year chosen in the header -->
     <app-academic-context-note [semester]="false"></app-academic-context-note>
-    <!-- Step 1: grade -->
-    <div class="card mb-3">
-      <div class="card-header"><span class="step">1</span> {{ 'studentFees.assign.chooseGrade' | translate }}</div>
-      <div class="card-body">
-        <div class="row g-3">
-          <div class="col-md-6">
+
+    <!-- Progress through the four steps -->
+    <ol class="assign-steps" [attr.aria-label]="'studentFees.assign.title' | translate">
+      @for (s of steps(); track s.key; let i = $index) {
+        <li [class.done]="s.done" [class.current]="s.current">
+          <span class="assign-steps__dot">
+            @if (s.done) { <i class="pe-7s-check"></i> } @else { {{ i + 1 }} }
+          </span>
+          <span class="assign-steps__text">
+            <strong>{{ s.key | translate }}</strong>
+            @if (s.detail) { <small>{{ s.detail }}</small> }
+          </span>
+        </li>
+      }
+    </ol>
+
+    <div class="row g-3">
+      <div class="col-xl-8">
+        <!-- Step 1: grade -->
+        <div class="card assign-card mb-3">
+          <div class="card-header"><span class="step">1</span> {{ 'studentFees.assign.chooseGrade' | translate }}</div>
+          <div class="card-body">
             <label for="stage" class="form-label">{{ 'fees.stage' | translate }} <span class="text-danger">*</span></label>
-            <select id="stage" class="form-select" [value]="stageId()" (change)="onStageChange($event)">
+            <select id="stage" class="form-select mb-3" [value]="stageId()" (change)="onStageChange($event)">
               <option value="">{{ 'common.chooseOne' | translate }}</option>
-              @for (s of stages(); track s.id) {
-                <option [value]="s.id">{{ getName(s) }}</option>
-              }
+              @for (s of stages(); track s.id) { <option [value]="s.id">{{ getName(s) }}</option> }
             </select>
-          </div>
-          <div class="col-md-6">
-            <label for="grade" class="form-label">{{ 'fees.grade' | translate }} <span class="text-danger">*</span></label>
-            <select id="grade" class="form-select" [value]="gradeId()" (change)="onGradeChange($event)" [disabled]="!stageId()">
-              <option value="">
-                {{ (stageId() ? 'common.chooseOne' : 'fees.selectStageFirst') | translate }}
-              </option>
-              @for (g of stageGrades(); track g.id) {
-                <option [value]="g.id">{{ getName(g) }}</option>
+            @if (stageId()) {
+              <div class="form-label">{{ 'fees.grade' | translate }} <span class="text-danger">*</span></div>
+              @if (stageGrades().length === 0) {
+                <p class="text-muted small mb-0">{{ 'studentFees.assign.noGrades' | translate }}</p>
               }
-            </select>
+              <div class="grade-picks" role="radiogroup" [attr.aria-label]="'fees.grade' | translate">
+                @for (g of stageGrades(); track g.id) {
+                  <button type="button" class="grade-pick" role="radio" [attr.aria-checked]="gradeId() === g.id"
+                          [class.active]="gradeId() === g.id" (click)="selectGradeButton(g.id)" [attr.data-grade]="g.id">
+                    <strong>{{ getName(g) }}</strong>
+                    <small>{{ 'studentFees.assign.studentsCount' | translate: { count: gradeStudentCount().get(g.id) || 0 } }}</small>
+                  </button>
+                }
+              </div>
+              <!-- kept for keyboards / screen readers and older tests -->
+              <select id="grade" class="visually-hidden" [value]="gradeId()" (change)="onGradeChange($event)" tabindex="-1" aria-hidden="true">
+                <option value=""></option>
+                @for (g of stageGrades(); track g.id) { <option [value]="g.id">{{ getName(g) }}</option> }
+              </select>
+            }
           </div>
+        </div>
+
+        @if (gradeId()) {
+          <div class="row g-3">
+            <!-- Step 2: students -->
+            <div class="col-md-6">
+              <div class="card assign-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <span><span class="step">2</span> {{ 'studentFees.assign.chooseStudents' | translate }}</span>
+                  <span class="badge rounded-pill bg-primary">{{ selectedStudentIds().size }} / {{ gradeStudents().length }}</span>
+                </div>
+                <div class="card-body">
+                  @if (completeStudents() > 0) {
+                    <div class="small text-muted mb-2"><i class="pe-7s-check text-success"></i>
+                      {{ 'studentFees.assign.studentsHidden' | translate: { count: completeStudents() } }}</div>
+                  }
+                  @if (gradeStudents().length === 0) {
+                    <p class="text-muted mb-0">{{ (completeStudents() > 0 ? 'studentFees.assign.allStudentsAssigned' : 'studentFees.assign.noStudents') | translate }}</p>
+                  } @else {
+                    <div class="student-filters mb-2" role="group">
+                      @for (f of studentFilters; track f.value) {
+                        <button type="button" class="btn btn-sm" [class.active]="studentFilter() === f.value" (click)="studentFilter.set(f.value)">
+                          {{ f.key | translate }} <span class="count">{{ filterCount(f.value) }}</span>
+                        </button>
+                      }
+                    </div>
+                    <div class="d-flex gap-2 mb-2">
+                      <input type="search" class="form-control form-control-sm" [value]="studentSearch()" (input)="onStudentSearch($event)"
+                             [placeholder]="'studentFees.searchPlaceholder' | translate" [attr.aria-label]="'studentFees.searchPlaceholder' | translate" />
+                      <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="toggleAllVisible()" [disabled]="visibleStudents().length === 0">
+                        {{ (allVisibleSelected() ? 'studentFees.assign.deselectAll' : 'studentFees.assign.selectAll') | translate }}
+                      </button>
+                    </div>
+                    <div class="pick-list">
+                      @for (s of visibleStudents(); track s.id) {
+                        <label class="pick" [class.active-pick]="selectedStudentIds().has(s.id)">
+                          <input class="form-check-input m-0" type="checkbox" [checked]="selectedStudentIds().has(s.id)" (change)="toggleStudent(s.id)" />
+                          <span class="avatar">{{ initials(s) }}</span>
+                          <span class="flex-grow-1 min-w-0">
+                            <span class="d-block text-truncate">{{ studentName(s) }}</span>
+                            <small class="d-block text-muted" dir="ltr">{{ s.nationalId }}</small>
+                          </span>
+                          @if (assignedOfGrade(s.id) > 0) {
+                            <span class="badge rounded-pill bg-warning text-dark" [title]="'studentFees.assign.hasSomeHint' | translate">
+                              {{ 'studentFees.assign.hasOf' | translate: { count: assignedOfGrade(s.id), total: gradeFees().length } }}
+                            </span>
+                          } @else if (existingCountByStudent().get(s.id); as count) {
+                            <span class="badge rounded-pill bg-light text-dark border" [title]="'studentFees.assign.alreadyAssignedHint' | translate">
+                              {{ 'studentFees.assign.alreadyAssigned' | translate }}: {{ count }}
+                            </span>
+                          }
+                        </label>
+                      } @empty {
+                        <p class="text-muted small text-center my-3">{{ 'studentFees.noMatches' | translate }}</p>
+                      }
+                    </div>
+                  }
+                  @if (submitted() && selectedStudentIds().size === 0) {
+                    <div class="invalid-feedback d-block">{{ 'studentFees.assign.studentsRequired' | translate }}</div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: fees -->
+            <div class="col-md-6">
+              <div class="card assign-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <span><span class="step">3</span> {{ 'studentFees.assign.chooseFees' | translate }}</span>
+                  <span class="badge rounded-pill bg-primary">{{ selectedFees().length }} / {{ availableFees().length }}</span>
+                </div>
+                <div class="card-body">
+                  @if (gradeFees().length === 0) {
+                    <p class="text-muted">{{ 'studentFees.assign.noFees' | translate }}</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="navigateToFees()">{{ 'fees.newFee' | translate }}</button>
+                  } @else {
+                    <div class="d-flex gap-2 mb-2">
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectMandatoryFees()">{{ 'studentFees.assign.mandatoryOnly' | translate }}</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectAllFees()">{{ 'studentFees.assign.allFees' | translate }}</button>
+                    </div>
+                    @if (availableFees().length < gradeFees().length) {
+                      <div class="small text-muted mb-2"><i class="pe-7s-check text-success"></i>
+                        {{ 'studentFees.assign.feesHidden' | translate: { count: gradeFees().length - availableFees().length } }}</div>
+                    }
+                    <div class="pick-list">
+                      @for (f of availableFees(); track f.id) {
+                        <label class="pick fee-pick" [class.active-pick]="selectedFeeIds().has(f.id)">
+                          <input class="form-check-input m-0" type="checkbox" [checked]="selectedFeeIds().has(f.id)" (change)="toggleFee(f.id)" />
+                          <span class="fee-icon"><i [class]="feeIcon(f)"></i></span>
+                          <span class="flex-grow-1 min-w-0">
+                            <span class="d-block text-truncate">{{ f.name }}</span>
+                            <small class="d-block text-muted">
+                              {{ typeKey(f) | translate }}
+                              @if (f.isMandatory) { <span class="badge bg-light text-dark border ms-1">{{ 'fees.mandatory' | translate }}</span> }
+                            </small>
+                          </span>
+                          <span class="fw-bold text-nowrap" dir="ltr">{{ formatAmount(f.amount, f.currency) }}</span>
+                        </label>
+                      } @empty {
+                        <p class="text-muted small text-center my-3">{{ 'studentFees.assign.allFeesAssigned' | translate }}</p>
+                      }
+                    </div>
+                    @if (hasCurrencyMismatch()) {
+                      <div class="alert alert-danger py-2 mt-2 mb-0 small">
+                        {{ 'studentFees.assign.currencyMismatch' | translate }} ({{ selectedCurrencies().join(', ') }})
+                      </div>
+                    }
+                  }
+                  @if (submitted() && selectedFees().length === 0 && gradeFees().length > 0) {
+                    <div class="invalid-feedback d-block">{{ 'studentFees.assign.feesRequired' | translate }}</div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+
+        }
+      </div>
+
+      <!-- Discount, due date and the summary, always in view on wide screens -->
+      <div class="col-xl-4">
+        <div class="assign-side">
+        @if (gradeId()) {
+        <!-- Step 4: discount and due date -->
+        <div class="card assign-card mb-3">
+          <div class="card-header"><span class="step">4</span> {{ 'studentFees.assign.details' | translate }}</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="discount" class="form-label">{{ 'studentFees.assign.discountPerStudent' | translate }}</label>
+                <div class="input-group">
+                  <input type="number" id="discount" class="form-control" min="0" step="0.01" dir="ltr"
+                         [value]="discountValue() || ''" (input)="onDiscountChange($event)" [class.is-invalid]="discountError()" placeholder="0" />
+                  <button type="button" class="btn" [class.btn-primary]="discountMode() === 'amount'" [class.btn-outline-secondary]="discountMode() !== 'amount'"
+                          (click)="setDiscountMode('amount')">{{ currency() || ('studentFees.assign.amount' | translate) }}</button>
+                  <button type="button" class="btn" [class.btn-primary]="discountMode() === 'percent'" [class.btn-outline-secondary]="discountMode() !== 'percent'"
+                          (click)="setDiscountMode('percent')">%</button>
+                </div>
+                @if (discountError(); as err) {
+                  <div class="invalid-feedback d-block">{{ err | translate }}</div>
+                }
+              </div>
+              <div class="col-12">
+                <label for="dueDate" class="form-label">{{ 'studentFees.dueDate' | translate }} <span class="text-danger">*</span></label>
+                <input type="date" id="dueDate" class="form-control" [value]="dueDate()" (change)="onDueDateChange($event)"
+                       [class.is-invalid]="submitted() && !dueDate()" />
+                <div class="due-presets mt-2">
+                  @for (d of duePresets; track d.key) {
+                    <button type="button" class="btn btn-sm" [class.active]="dueDate() === d.date()" (click)="dueDate.set(d.date())">{{ d.key | translate }}</button>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
+        <div class="assign-summary">
+          <div class="assign-summary__head">
+            <i class="pe-7s-calculator"></i>
+            <strong>{{ 'studentFees.assign.summary' | translate }}</strong>
+          </div>
+          <dl>
+            <div><dt>{{ 'fees.grade' | translate }}</dt><dd>{{ gradeName() || '—' }}</dd></div>
+            <div><dt>{{ 'studentFees.assign.studentsLabel' | translate }}</dt><dd>{{ selectedStudentIds().size }}</dd></div>
+            <div><dt>{{ 'studentFees.assign.feesLabel' | translate }}</dt><dd>{{ selectedFees().length }}</dd></div>
+            <div><dt>{{ 'studentFees.dueDate' | translate }}</dt><dd dir="ltr">{{ dueDate() || '—' }}</dd></div>
+          </dl>
+          <div class="assign-summary__money">
+            <div><span>{{ 'studentFees.assign.totalPerStudent' | translate }}</span><span dir="ltr">{{ perStudentText() }}</span></div>
+            @if (discount() > 0) {
+              <div class="text-success"><span>{{ 'studentFees.discount' | translate }}</span><span dir="ltr">−{{ discountMode() === 'percent' ? discountValue() + '%' : formatAmount(discount(), currency()) }}</span></div>
+            }
+            <div class="fw-semibold"><span>{{ 'studentFees.assign.netPerStudent' | translate }}</span><span dir="ltr">{{ perStudentText(true) }}</span></div>
+          </div>
+          <div class="assign-summary__total">
+            <span>{{ 'studentFees.assign.grandTotal' | translate }} <small>(× {{ receivingCount() }})</small></span>
+            <strong dir="ltr">{{ formatAmount(grandTotal(), currency()) }}</strong>
+          </div>
+          @if (alreadyAssignedSelected() > 0) {
+            <div class="assign-summary__warn">
+              <i class="pe-7s-attention"></i>
+              {{ 'studentFees.assign.someAlreadyAssigned' | translate: { count: alreadyAssignedSelected() } }}
+            </div>
+          }
+          <button type="button" class="btn btn-primary btn-lg w-100 mt-3" (click)="onSubmit()" [disabled]="!canSubmit()">
+            @if (isSaving()) { <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> }
+            {{ 'studentFees.assign.submit' | translate }}
+            @if (selectedStudentIds().size > 0) { ({{ selectedStudentIds().size }}) }
+          </button>
+          @if (!canSubmit() && !isSaving() && missingStep(); as key) {
+            <div class="assign-summary__hint">{{ key | translate }}</div>
+          }
+          <button type="button" class="btn btn-link w-100 mt-1" (click)="navigateBack()" [disabled]="isSaving()">{{ 'common.cancel' | translate }}</button>
+        </div>
         </div>
       </div>
     </div>
-
-    @if (gradeId()) {
-      <div class="row g-3">
-        <!-- Step 2: students -->
-        <div class="col-lg-6">
-          <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <span><span class="step">2</span> {{ 'studentFees.assign.chooseStudents' | translate }}</span>
-              <span class="badge bg-primary">{{ selectedStudentIds().size }} / {{ gradeStudents().length }}</span>
-            </div>
-            <div class="card-body">
-              @if (gradeStudents().length === 0) {
-                <p class="text-muted mb-0">{{ 'studentFees.assign.noStudents' | translate }}</p>
-              } @else {
-                <div class="d-flex gap-2 mb-2">
-                  <input
-                    type="search"
-                    class="form-control form-control-sm"
-                    [value]="studentSearch()"
-                    (input)="onStudentSearch($event)"
-                    [placeholder]="'studentFees.searchPlaceholder' | translate"
-                  />
-                  <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="toggleAllVisible()">
-                    {{ (allVisibleSelected() ? 'studentFees.assign.deselectAll' : 'studentFees.assign.selectAll') | translate }}
-                  </button>
-                </div>
-                <div class="list-group pick-list">
-                  @for (s of visibleStudents(); track s.id) {
-                    <label class="list-group-item d-flex align-items-center gap-2" [class.active-pick]="selectedStudentIds().has(s.id)">
-                      <input
-                        class="form-check-input m-0"
-                        type="checkbox"
-                        [checked]="selectedStudentIds().has(s.id)"
-                        (change)="toggleStudent(s.id)"
-                      />
-                      <span class="flex-grow-1">
-                        {{ studentName(s) }}
-                        <small class="d-block text-muted">{{ s.nationalId }}</small>
-                      </span>
-                      @if (existingCountByStudent().get(s.id); as count) {
-                        <span class="badge bg-warning text-dark" [title]="'studentFees.assign.alreadyAssignedHint' | translate">
-                          {{ 'studentFees.assign.alreadyAssigned' | translate }}: {{ count }}
-                        </span>
-                      }
-                    </label>
-                  }
-                </div>
-              }
-              @if (submitted() && selectedStudentIds().size === 0) {
-                <div class="invalid-feedback d-block">{{ 'studentFees.assign.studentsRequired' | translate }}</div>
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 3: fees -->
-        <div class="col-lg-6">
-          <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <span><span class="step">3</span> {{ 'studentFees.assign.chooseFees' | translate }}</span>
-              <span class="badge bg-primary">{{ selectedFees().length }} / {{ gradeFees().length }}</span>
-            </div>
-            <div class="card-body">
-              @if (gradeFees().length === 0) {
-                <p class="text-muted">{{ 'studentFees.assign.noFees' | translate }}</p>
-                <button type="button" class="btn btn-sm btn-outline-primary" (click)="navigateToFees()">
-                  {{ 'fees.newFee' | translate }}
-                </button>
-              } @else {
-                <div class="list-group pick-list">
-                  @for (f of gradeFees(); track f.id) {
-                    <label class="list-group-item d-flex align-items-center gap-2" [class.active-pick]="selectedFeeIds().has(f.id)">
-                      <input
-                        class="form-check-input m-0"
-                        type="checkbox"
-                        [checked]="selectedFeeIds().has(f.id)"
-                        (change)="toggleFee(f.id)"
-                      />
-                      <span class="flex-grow-1">
-                        {{ f.name }}
-                        <small class="d-block text-muted">
-                          {{ typeKey(f) | translate }} ·
-                          {{ (f.isMandatory ? 'fees.mandatory' : 'fees.optional') | translate }}
-                        </small>
-                      </span>
-                      <span class="fw-semibold text-nowrap">{{ formatAmount(f.amount, f.currency) }}</span>
-                    </label>
-                  }
-                </div>
-                @if (hasCurrencyMismatch()) {
-                  <div class="alert alert-danger py-2 mt-2 mb-0 small">
-                    {{ 'studentFees.assign.currencyMismatch' | translate }} ({{ selectedCurrencies().join(', ') }})
-                  </div>
-                }
-              }
-              @if (submitted() && selectedFees().length === 0 && gradeFees().length > 0) {
-                <div class="invalid-feedback d-block">{{ 'studentFees.assign.feesRequired' | translate }}</div>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 4: discount, due date, summary -->
-      <div class="card mt-3">
-        <div class="card-header"><span class="step">4</span> {{ 'studentFees.assign.details' | translate }}</div>
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label for="discount" class="form-label">{{ 'studentFees.assign.discountPerStudent' | translate }}</label>
-              <div class="input-group">
-                <input
-                  type="number"
-                  id="discount"
-                  class="form-control"
-                  min="0"
-                  step="0.01"
-                  [value]="discount()"
-                  (input)="onDiscountChange($event)"
-                  [class.is-invalid]="discountError()"
-                />
-                <span class="input-group-text">{{ currency() || '—' }}</span>
-              </div>
-              @if (discountError(); as err) {
-                <div class="invalid-feedback d-block">{{ err | translate }}</div>
-              }
-            </div>
-            <div class="col-md-4">
-              <label for="dueDate" class="form-label">{{ 'studentFees.dueDate' | translate }} <span class="text-danger">*</span></label>
-              <input
-                type="date"
-                id="dueDate"
-                class="form-control"
-                [value]="dueDate()"
-                (change)="onDueDateChange($event)"
-                [class.is-invalid]="submitted() && !dueDate()"
-              />
-            </div>
-          </div>
-
-          <!-- Summary -->
-          <div class="summary mt-4">
-            <div class="d-flex justify-content-between">
-              <span>{{ 'studentFees.assign.totalPerStudent' | translate }}</span>
-              <span>{{ formatAmount(totalPerStudent(), currency()) }}</span>
-            </div>
-            @if (discount() > 0) {
-              <div class="d-flex justify-content-between text-muted">
-                <span>{{ 'studentFees.discount' | translate }}</span>
-                <span>−{{ formatAmount(discount(), currency()) }}</span>
-              </div>
-            }
-            <div class="d-flex justify-content-between fw-semibold">
-              <span>{{ 'studentFees.assign.netPerStudent' | translate }}</span>
-              <span>{{ formatAmount(netPerStudent(), currency()) }}</span>
-            </div>
-            <hr class="my-2" />
-            <div class="d-flex justify-content-between fs-5 fw-bold">
-              <span>
-                {{ 'studentFees.assign.grandTotal' | translate }}
-                <small class="text-muted fw-normal">(× {{ selectedStudentIds().size }})</small>
-              </span>
-              <span>{{ formatAmount(grandTotal(), currency()) }}</span>
-            </div>
-          </div>
-
-          <div class="d-flex gap-2 mt-4">
-            <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="!canSubmit()">
-              @if (isSaving()) {
-                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-              }
-              {{ 'studentFees.assign.submit' | translate }}
-              @if (selectedStudentIds().size > 0) {
-                ({{ selectedStudentIds().size }})
-              }
-            </button>
-            <button type="button" class="btn btn-secondary" (click)="navigateBack()" [disabled]="isSaving()">
-              {{ 'common.cancel' | translate }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
   }
 </div>

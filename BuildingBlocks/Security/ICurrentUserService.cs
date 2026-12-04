@@ -27,6 +27,9 @@ namespace BuildingBlocks
         /// <summary>Parent id of the logged-in user, or null when the user is not a parent.</summary>
         Guid? ParentId { get; }
 
+        /// <summary>A student's own login: the student (the parent features are limited to them). Null otherwise.</summary>
+        Guid? StudentId { get; }
+
         /// <summary>Bus id of the logged-in bus driver, or null when the user is not a driver.</summary>
         Guid? BusId { get; }
 
@@ -38,5 +41,11 @@ namespace BuildingBlocks
         /// Parent / Driver, and the user is not linked to a parent, teacher or bus. Without a role the answer is no.
         /// </summary>
         bool IsStaff { get; }
+
+        /// <summary>
+        /// True for another service's own request (a valid token made with <see cref="ServiceToken"/>: no user, a
+        /// service name, no parent / teacher / driver claim).
+        /// </summary>
+        bool IsService { get; }
     }
 }

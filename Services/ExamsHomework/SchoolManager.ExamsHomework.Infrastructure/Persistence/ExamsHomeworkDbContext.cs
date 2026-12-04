@@ -14,6 +14,10 @@ namespace SchoolManager.ExamsHomework.Infrastructure
         public DbSet<Homework> Homeworks => Set<Homework>();
         public DbSet<HomeworkPublish> HomeworkPublishes => Set<HomeworkPublish>();
         public DbSet<HomeworkQuestion> HomeworkQuestions => Set<HomeworkQuestion>();
+        public DbSet<ExamCommittee> ExamCommittees => Set<ExamCommittee>();
+        public DbSet<CommitteeStudent> CommitteeStudents => Set<CommitteeStudent>();
+        public DbSet<ExamCommitteeProctor> ExamCommitteeProctors => Set<ExamCommitteeProctor>();
+        public DbSet<ExamAttendance> ExamAttendances => Set<ExamAttendance>();
 
         // Transactional outbox (Kafka): events saved with the business change, published in the background
         public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

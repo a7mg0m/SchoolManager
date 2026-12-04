@@ -16,7 +16,9 @@ namespace SchoolManager.Notification.Infrastructure
         private sealed record ChildItem(Guid Id, Guid StageId, Guid GradeId, Guid? SectionId, Guid AcademicYearId);
         private sealed record ApiResponse<T>(T? Data);
         private sealed record NamedItem(string? NameAr, string? NameEn);
-        private sealed record ParentItem(Guid Id, string? NameAr, string? NameEn, List<NamedItem>? Children);
+        private sealed record ParentChildItem(Guid StudentId, string? NameAr, string? NameEn,
+            string? GradeNameAr, string? GradeNameEn, string? SectionNameAr, string? SectionNameEn, bool HasLogin);
+        private sealed record ParentItem(Guid Id, string? NameAr, string? NameEn, List<ParentChildItem>? Children);
         private sealed record TeacherItem(Guid TeacherId, string? NameAr, string? NameEn, List<NamedItem>? Subjects);
 
         /// <summary>
@@ -111,10 +113,28 @@ namespace SchoolManager.Notification.Infrastructure
                 if (asTeacher)
                 {
                     var body = await response.Content.ReadFromJsonAsync<ApiResponse<List<ParentItem>>>(cancellationToken);
-                    return (body?.Data ?? new List<ParentItem>())
+                    var parents = body?.Data ?? new List<ParentItem>();
+                    static NamedItem Named(ParentChildItem c) => new(c.NameAr, c.NameEn);
+                    static string Class(string? grade, string? section)
+                        => string.Join(" - ", new[] { grade, section }.Where(n => !string.IsNullOrWhiteSpace(n)));
+                    static string Detail(string label, string classInfo) => classInfo.Length == 0 ? label : $"{label} · {classInfo}";
+
+                    // The parents, then their children (a student with their own login chats as themself)
+                    return parents
                         .Select(p => new ChatContact(p.Id, p.NameAr ?? string.Empty, p.NameEn ?? string.Empty,
-                            "ولي أمر " + Join(p.Children, c => c.NameAr),
-                            "Parent of " + Join(p.Children, c => string.IsNullOrWhiteSpace(c.NameEn) ? c.NameAr : c.NameEn).Replace("، ", ", ")))
+                            "ولي أمر " + Join(p.Children?.Select(Named), c => c.NameAr),
+                            "Parent of " + Join(p.Children?.Select(Named), c => string.IsNullOrWhiteSpace(c.NameEn) ? c.NameAr : c.NameEn).Replace("، ", ", ")))
+                        .Concat(parents
+                            .SelectMany(p => p.Children ?? new List<ParentChildItem>())
+                            .Where(c => c.StudentId != Guid.Empty)
+                            .DistinctBy(c => c.StudentId)
+                            .Select(c => new ChatContact(c.StudentId,
+                                string.IsNullOrWhiteSpace(c.NameAr) ? c.NameEn ?? string.Empty : c.NameAr,
+                                string.IsNullOrWhiteSpace(c.NameEn) ? c.NameAr ?? string.Empty : c.NameEn,
+                                Detail("طالب", Class(c.GradeNameAr, c.SectionNameAr)),
+                                Detail("Student", Class(string.IsNullOrWhiteSpace(c.GradeNameEn) ? c.GradeNameAr : c.GradeNameEn,
+                                    string.IsNullOrWhiteSpace(c.SectionNameEn) ? c.SectionNameAr : c.SectionNameEn)),
+                                IsStudent: true, HasLogin: c.HasLogin)))
                         .ToList();
                 }
 

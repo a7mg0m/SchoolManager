@@ -20,6 +20,7 @@ namespace SchoolManager.ExamsHomework.Application
         {
             var entity = await _repository.GetByIdAsync(command.Id)
                 ?? throw new KeyNotFoundException($"Exam {command.Id} not found");
+            entity.EnsureResultsEditable();
 
             // Its second final must be deleted first
             if ((await _repository.SearchAsync(e => e.OriginalExamId == entity.Id)).Count > 0)

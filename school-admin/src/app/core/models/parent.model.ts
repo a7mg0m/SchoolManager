@@ -21,6 +21,8 @@ export interface ParentStudent {
   isActive: boolean;
   /** 1 Current, 2 Graduated, 3 Transferred (missing: current) */
   status?: number;
+  /** Login name of the student's own account (parent app), or null */
+  loginName?: string | null;
 }
 
 /** A student still at the school (not graduated / transferred) */
@@ -62,6 +64,10 @@ export interface ParentStudentDto {
   gradeId: string;
   sectionId: string | null;
   academicYearId: string;
+  /** The student's own login (parent app); empty: none (an existing one is removed) */
+  loginName?: string | null;
+  /** Required for a new login; empty keeps the current password */
+  password?: string | null;
 }
 
 /**

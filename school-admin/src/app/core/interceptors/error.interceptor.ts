@@ -9,7 +9,7 @@ import {
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
-import { HANDLES_FORBIDDEN } from './handles-forbidden';
+import { HANDLES_ERRORS, HANDLES_FORBIDDEN } from './handles-forbidden';
 
 /**
  * Error Handling Interceptor
@@ -32,6 +32,9 @@ export class ErrorInterceptor implements HttpInterceptor {
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
         // The caller shows "not allowed" in its own part of the page
+        if (request.context.get(HANDLES_ERRORS) && error.status !== 401 && error.status !== 0) {
+          return throwError(() => error);
+        }
         if (error.status === 403 && request.context.get(HANDLES_FORBIDDEN)) {
           return throwError(() => error);
         }

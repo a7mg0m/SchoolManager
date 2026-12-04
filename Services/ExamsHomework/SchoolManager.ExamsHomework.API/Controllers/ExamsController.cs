@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManager.ExamsHomework.Application;
+using SchoolManager.ExamsHomework.Domain;
 
 namespace SchoolManager.ExamsHomework.API.Controllers
 {
@@ -73,6 +74,7 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             return Ok(new ApiResponse { data = exams });
         }
 
+        [StaffOnly]
         [HttpGet("get-all")]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
@@ -80,6 +82,7 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             return Ok(new ApiResponse { data = result });
         }
 
+        [StaffOnly]
         [HttpGet("get/{id}")]
         public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
@@ -91,17 +94,20 @@ namespace SchoolManager.ExamsHomework.API.Controllers
         }
 
         /// <summary>Upload of an answer model (PDF or picture, up to 10 MB): answers its path, saved with the exam</summary>
-        [Authorize]
+        [StaffOnly]
+        [RequirePermission("/exam/exams", PermissionAction.Add, OrAction = PermissionAction.Edit)]
         [HttpPost("upload-answer-model")]
         [RequestSizeLimit(AnswerModelUpload.MaxRequestBytes)]
         [RequestFormLimits(MultipartBodyLengthLimit = AnswerModelUpload.MaxRequestBytes)]
         public Task<IActionResult> UploadAnswerModel(IFormFile? file, [FromServices] IWebHostEnvironment environment, CancellationToken cancellationToken)
             => AnswerModelUpload.SaveAsync(file, environment, cancellationToken);
 
+        [StaffOnly]
+        [RequirePermission("/exam/exams", PermissionAction.Add)]
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CreateExamDto dto, CancellationToken cancellationToken)
         {
-            var markError = ValidateMarks(dto.Weight, dto.SuccessScore) ?? ValidateMonth(dto.ExamType, dto.Month);
+            var markError = ValidateMarks(dto.Weight, dto.SuccessScore) ?? ValidateMonth(dto.ExamType, dto.Month) ?? ValidateSection(dto.ExamType, dto.SectionId);
             if (markError is not null)
                 return BadRequest(new ApiResponse(400, markError));
 
@@ -119,10 +125,12 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             }
         }
 
+        [StaffOnly]
+        [RequirePermission("/exam/exams", PermissionAction.Edit)]
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] UpdateExamCommand command, CancellationToken cancellationToken)
         {
-            var markError = ValidateMarks(command.Weight, command.SuccessScore) ?? ValidateMonth(command.ExamType, command.Month);
+            var markError = ValidateMarks(command.Weight, command.SuccessScore) ?? ValidateMonth(command.ExamType, command.Month) ?? ValidateSection(command.ExamType, command.SectionId);
             if (markError is not null)
                 return BadRequest(new ApiResponse(400, markError));
 
@@ -139,6 +147,10 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             {
                 return BadRequest(new ApiResponse(400, ex.Code));
             }
+            catch (DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
             return Ok(new ApiResponse { message = "Updated Successfully" });
         }
 
@@ -152,6 +164,10 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             return null;
         }
 
+        /// <summary>Midterm / Final / Second final: one exam for the whole grade, never for a section</summary>
+        private static string? ValidateSection(Domain.ExamType examType, Guid? sectionId)
+            => Exam.IsGradeWide(examType) && sectionId is Guid s && s != Guid.Empty ? "SectionNotAllowed" : null;
+
         /// <summary>A Monthly exam needs its month (1..12); for the other types the month is ignored</summary>
         private static string? ValidateMonth(Domain.ExamType examType, int? month)
         {
@@ -164,6 +180,8 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             return null;
         }
 
+        [StaffOnly]
+        [RequirePermission("/exam/exams", PermissionAction.Delete)]
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
@@ -175,10 +193,43 @@ namespace SchoolManager.ExamsHomework.API.Controllers
             {
                 return BadRequest(new ApiResponse(400, ex.Code));
             }
+            catch (DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
             return Ok(new ApiResponse { message = "Deleted Successfully" });
         }
 
+        /// <summary>Approves a Midterm / Final / Second final result: parents see it and are notified</summary>
+        [StaffOnly]
+        [RequirePermission("/exam/exams", PermissionAction.Edit)]
+        [HttpPost("{id:guid}/approve-result")]
+        public Task<IActionResult> ApproveResult(Guid id, CancellationToken cancellationToken)
+            => Approval(new ApproveExamResultCommand(id), cancellationToken);
+
+        /// <summary>Withdraws the approval: hidden from parents again, and scores can be changed</summary>
+        [StaffOnly]
+        [RequirePermission("/exam/exams", PermissionAction.Edit)]
+        [HttpPost("{id:guid}/unapprove-result")]
+        public Task<IActionResult> UnapproveResult(Guid id, CancellationToken cancellationToken)
+            => Approval(new UnapproveExamResultCommand(id), cancellationToken);
+
+        private async Task<IActionResult> Approval(BuildingBlocks.CQRS.ICommand<bool> command, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await _mediator.Send(command, cancellationToken)
+                    ? Ok(new ApiResponse { message = "Saved Successfully" })
+                    : NotFound(new ApiResponse(404, "ExamNotFound"));
+            }
+            catch (DomainRuleException ex)
+            {
+                return Refused(ex.Code);
+            }
+        }
+
         /// <summary>The Final exams of a grade in a year (with their second finals and scores by student), to decide promotion</summary>
+        [StaffOnly]
         [HttpGet("promotion-finals")]
         public async Task<IActionResult> GetPromotionFinals([FromQuery] Guid academicYearId, [FromQuery] Guid gradeId, CancellationToken cancellationToken)
         {
@@ -192,6 +243,7 @@ namespace SchoolManager.ExamsHomework.API.Controllers
         /// The students of a second final: those who failed its original Final, with their Final score. For a Final:
         /// the students who failed it. 404 for another type of exam.
         /// </summary>
+        [StaffOnly]
         [HttpGet("second-final-students/{id}")]
         public async Task<IActionResult> GetSecondFinalStudents(Guid id, CancellationToken cancellationToken)
         {

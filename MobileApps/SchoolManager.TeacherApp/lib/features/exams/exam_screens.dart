@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../homework/homework_screens.dart' show homeworkDate;
 import '../homework/homework_service.dart';
 import 'exam_service.dart';
+import '../committees/committee_screens.dart';
 import '../../core/live/live_refresh.dart';
 import '../../core/files/answer_model.dart';
 import '../../core/widgets/paged.dart';
@@ -197,7 +198,20 @@ class _ExamListScreenState extends State<ExamListScreen> with ReloadOnAcademicYe
     final othersCount = _exams.where((e) => !e.isMine).length;
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('الاختبارات والدرجات', 'Exams & scores'), style: const TextStyle(fontWeight: FontWeight.bold))),
+      appBar: AppBar(
+        title: Text(tr('الاختبارات والدرجات', 'Exams & scores'), style: const TextStyle(fontWeight: FontWeight.bold)),
+        actions: [
+          // Midterm / Final exam committees the teacher supervises
+          IconButton(
+            key: const ValueKey('my-committees'),
+            tooltip: tr('لجاني', 'My committees'),
+            icon: const Icon(Icons.meeting_room_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => MyCommitteesScreen(onSessionExpired: widget.onSessionExpired),
+            )),
+          ),
+        ],
+      ),
       floatingActionButton: _loading || _error != null
           ? null
           : FloatingActionButton.extended(

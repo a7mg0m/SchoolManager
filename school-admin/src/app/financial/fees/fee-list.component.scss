@@ -1,20 +1,290 @@
-.card {
-  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-  border: 1px solid #e3e6f0;
+/* Overview tiles */
+.fee-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.total-mandatory {
-  background-color: #e7f1ff;
-  color: #0a58ca;
-  font-size: 0.8rem;
-  padding: 0.45rem 0.7rem;
-  font-weight: 600;
+.fee-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #e9ecef;
+  text-align: start;
+
+  strong {
+    display: block;
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  span:not(.fee-stat__icon) {
+    color: #6c757d;
+    font-size: .85rem;
+  }
+
+  &--button {
+    cursor: pointer;
+    transition: border-color .15s;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:not(:disabled):hover,
+    &.active {
+      border-color: #f08c00;
+    }
+  }
+
+  &--alert strong {
+    color: #c96f00;
+  }
+
+  &__icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    --tone: var(--bs-primary, #059669);
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, #fff);
+
+    &[data-tone="success"] { --tone: #198754; }
+    &[data-tone="warning"] { --tone: #f08c00; }
+    &[data-tone="info"] { --tone: #4c5fd5; }
+  }
 }
 
-.total-all {
-  background-color: #f1f3f5;
+/* Grades without fees */
+.fees-missing {
+  border-radius: 18px;
+  border: 1px solid rgba(240, 140, 0, .35);
+  background: rgba(240, 140, 0, .04);
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #f1f3f5;
+  }
+}
+
+.fees-filters {
+  border-radius: 18px;
+}
+
+/* Type chips and the requirement toggle */
+.fee-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  &__sep {
+    flex: 1 1 auto;
+  }
+}
+
+.fee-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  background: #f1f3f5;
   color: #495057;
-  font-size: 0.8rem;
-  padding: 0.45rem 0.7rem;
-  font-weight: 600;
+  font-size: .85rem;
+
+  .count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: #fff;
+    font-size: .75rem;
+  }
+
+  &.active {
+    color: var(--bs-primary, #059669);
+    background: color-mix(in srgb, var(--bs-primary, #059669) 10%, #fff);
+    border-color: color-mix(in srgb, var(--bs-primary, #059669) 35%, transparent);
+  }
+}
+
+.fee-requirement .btn {
+  border: 1px solid #dee2e6;
+  background: #fff;
+  color: #495057;
+
+  &.active {
+    color: #fff;
+    background: var(--bs-primary, #059669);
+    border-color: var(--bs-primary, #059669);
+  }
+}
+
+/* A grade's fees */
+.grade-card {
+  border-radius: 18px;
+  border: 1px solid #e3e6f0;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #fafbfc;
+    border-bottom: 1px solid #f1f3f5;
+  }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: start;
+
+    i {
+      font-size: 1.4rem;
+      transition: transform .2s;
+
+      &.closed {
+        transform: rotate(-90deg);
+      }
+    }
+  }
+
+  &__title {
+    display: flex;
+    flex-direction: column;
+
+    strong {
+      font-size: 1.05rem;
+    }
+
+    small {
+      color: #6c757d;
+    }
+  }
+
+  &__totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .total {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: #f1f3f5;
+      font-size: .85rem;
+
+      small {
+        color: #6c757d;
+      }
+
+      &--mandatory {
+        background: color-mix(in srgb, var(--bs-primary, #059669) 10%, #fff);
+
+        strong {
+          color: var(--bs-primary, #059669);
+        }
+      }
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+.fee-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #f1f3f5;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: #fafbfc;
+  }
+
+  &__icon {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+  }
+
+  &__name {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    strong {
+      display: block;
+    }
+
+    small {
+      color: #6c757d;
+    }
+  }
+
+  &__amount {
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.fees-empty {
+  border-radius: 18px;
+
+  &__icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    color: var(--bs-primary, #059669);
+    background: color-mix(in srgb, var(--bs-primary, #059669) 12%, #fff);
+  }
 }

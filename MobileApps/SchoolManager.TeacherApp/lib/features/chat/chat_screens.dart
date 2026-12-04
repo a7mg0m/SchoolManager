@@ -544,6 +544,9 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
   String? _error;
   String _query = '';
 
+  /// Parents or students (students with their own login)
+  bool _students = false;
+
   @override
   void initState() {
     super.initState();
@@ -569,7 +572,12 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final contacts = _contacts;
-    final shown = (contacts ?? const <ChatContact>[]).where((c) => c.matches(_query)).toList();
+    final all = contacts ?? const <ChatContact>[];
+    final parentCount = all.where((c) => !c.isStudent).length;
+    final studentCount = all.length - parentCount;
+    // Students who can be messaged first
+    final shown = all.where((c) => c.isStudent == _students && c.matches(_query)).toList()
+      ..sort((a, b) => a.hasLogin == b.hasLogin ? 0 : (a.hasLogin ? -1 : 1));
 
     return Scaffold(
       appBar: AppBar(title: Text(tr('محادثة جديدة', 'New chat'), style: const TextStyle(fontWeight: FontWeight.bold))),
@@ -585,6 +593,25 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Text(widget.hint!, style: TextStyle(color: palette.muted, fontSize: 13)),
                       ),
+                    SegmentedButton<bool>(
+                      key: const ValueKey('contacts-kind'),
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          icon: const Icon(Icons.family_restroom_rounded),
+                          label: Text('${tr('أولياء الأمور', 'Parents')} ($parentCount)', key: const ValueKey('contacts-parents')),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: const Icon(Icons.school_rounded),
+                          label: Text('${tr('الطلاب', 'Students')} ($studentCount)', key: const ValueKey('contacts-students')),
+                        ),
+                      ],
+                      selected: {_students},
+                      onSelectionChanged: (s) => setState(() => _students = s.first),
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       key: const ValueKey('contacts-search'),
                       onChanged: (v) => setState(() => _query = v),
@@ -599,6 +626,12 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
                                 "No teachers in the student's class timetable for this semester.")
                             : tr('لا توجد جهات اتصال متاحة.', 'No contacts available.')),
                       )
+                    else if (_students && studentCount == 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 60),
+                        child: _centerMessage(context, Icons.school_outlined,
+                            tr('لا يوجد طلاب في فصولك.', 'There are no students in your classes.')),
+                      )
                     else
                       for (final c in shown)
                         ListTile(
@@ -606,9 +639,18 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                           leading: ChatAvatar(api: widget.api, userId: c.userId, name: c.name, radius: 20),
                           title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: c.detail.isEmpty ? null : Text(c.detail, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: const Icon(Icons.chat_bubble_outline_rounded, color: AppTheme.blue),
-                          onTap: () => Navigator.of(context).pop(c),
+                          subtitle: c.hasLogin
+                              ? (c.detail.isEmpty ? null : Text(c.detail, maxLines: 1, overflow: TextOverflow.ellipsis))
+                              : Text(
+                                  [c.detail, tr('لا يوجد حساب دخول بعد', 'No login yet')].where((s) => s.isNotEmpty).join(' · '),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                          // A student without their own login can't receive messages
+                          enabled: c.hasLogin,
+                          trailing: Icon(c.hasLogin ? Icons.chat_bubble_outline_rounded : Icons.lock_outline_rounded,
+                              color: c.hasLogin ? AppTheme.blue : palette.muted),
+                          onTap: c.hasLogin ? () => Navigator.of(context).pop(c) : null,
                         ),
                   ],
                 ),

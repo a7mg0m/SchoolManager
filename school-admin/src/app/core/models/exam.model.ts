@@ -40,6 +40,8 @@ export interface PromotionFinal {
     successScore: number;
     scores: Record<string, number>;
   } | null;
+  /** Parents see the Final's results once approved */
+  isResultApproved?: boolean;
 }
 
 /** A student who may sit a second final: failed its Final with this score (GET /api/exam/second-final-students/{id}) */
@@ -84,6 +86,9 @@ export interface Exam {
   /** Minimum score to pass (0..weight) */
   successScore: number;
   answerModelUrl: string | null;
+  /** Midterm / Final / Second final: parents see the results once approved */
+  isResultApproved?: boolean;
+  resultApprovedAt?: string | null;
 }
 
 /**

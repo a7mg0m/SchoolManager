@@ -1,4 +1,5 @@
-import { Component, OnDestroy, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { Component, OnDestroy, computed, effect, input, output, signal, untracked, inject } from '@angular/core';
+import { DialogService } from '../../../core/dialog/dialog.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import {
@@ -23,6 +24,8 @@ import {
   styleUrl: './document-slot.component.scss'
 })
 export class DocumentSlotComponent implements OnDestroy {
+  private readonly dialog = inject(DialogService);
+
   readonly type = input.required<number>();
   /** Where the document is kept (default: family documents) */
   readonly source = input<DocumentSource | null>(null);
@@ -103,7 +106,7 @@ export class DocumentSlotComponent implements OnDestroy {
     });
   }
 
-  remove(): void {
+  async remove(): Promise<void> {
     this.errorKey.set(null);
     if (this.pending()) {
       this.pending.set(null);
@@ -113,7 +116,7 @@ export class DocumentSlotComponent implements OnDestroy {
     }
 
     const doc = this.document();
-    if (!doc || !confirm(this.translate.instant('familyDocuments.confirmRemove'))) return;
+    if (!doc || !(await this.dialog.confirmKey('familyDocuments.confirmRemove', undefined, { tone: 'danger', confirmKey: 'common.delete' }))) return;
     this.busy.set(true);
     this.store().delete(doc.id).subscribe({
       next: () => {

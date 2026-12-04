@@ -15,5 +15,7 @@ namespace SchoolManager.Financial.Application
 
         /// <summary>Academic year chosen in the admin; the selected fees must be of this year</summary>
         public Guid? AcademicYearId { get; set; }
+        /// <summary>A percentage of each student's own total (0..100), used instead of DiscountAmount when set</summary>
+        public decimal? DiscountPercent { get; set; }
     }
 }

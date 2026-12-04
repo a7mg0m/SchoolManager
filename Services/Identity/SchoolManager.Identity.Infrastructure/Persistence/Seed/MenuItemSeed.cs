@@ -76,6 +76,8 @@ namespace SchoolManager.Identity.Infrastructure
             new(Exam, null, "الامتحانات والواجبات", "Exams & Homework", "pe-7s-note2", null, 7),
             new(Child(7, 1), Exam, "الامتحانات", "Exams", null, "/exam/exams", 1),
             new(Child(7, 2), Exam, "اعتماد النتائج والترفيع", "Results Approval & Promotion", null, "/exam/promotion", 2),
+            new(Child(7, 3), Exam, "لجان الامتحانات", "Exam Committees", null, "/exam/committees", 3),
+            new(Child(7, 4), Exam, "لجاني", "My Committees", null, "/exam/my-committees", 4),
 
             // School clinic
             new(Clinic, null, "العيادة المدرسية", "School Clinic", "pe-7s-like2", null, 8),

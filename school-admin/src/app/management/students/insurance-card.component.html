@@ -9,7 +9,6 @@
           <path class="hic-wave-1" d="M0 0H100V17C80 24 62 13 42 18S14 23 0 14Z" />
         </svg>
         <svg class="hic-mark" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5z" /></svg>
-        <svg class="hic-pulse" viewBox="0 0 200 24"><path d="M0 14H70l5-6 5 6h10l6-12 9 20 7-14 4 6H200" /></svg>
         @if (!c.logoSrc) {
           <span class="hic-dot hic-dot-1"></span>
           <span class="hic-dot hic-dot-2"></span>
@@ -19,13 +18,10 @@
       </div>
 
       <header class="hic-head">
-        <span class="hic-emblem" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path class="hic-emblem-heart" d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5z" />
-            <path class="hic-emblem-pulse" d="M5 11.5h3.5l1.5-3 2.5 6 1.7-3H19" />
-          </svg>
+        <span class="hic-emblem hic-emblem-school" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5V16c0 1.2 2.5 2.5 5.5 2.5s5.5-1.3 5.5-2.5v-4.5M21.5 9.5V15" /></svg>
         </span>
-        <h1 class="hic-title">كارنيه التأمين الصحي <span>لطلاب المدارس</span></h1>
+        <h1 class="hic-title" [class.hic-title-long]="(c.schoolName?.length ?? 0) > 34">{{ c.schoolName }} <span>بطاقة الطالب المدرسية</span></h1>
         @if (c.logoSrc) {
           <div class="hic-logo"><img [src]="c.logoSrc" alt="" /></div>
         }
@@ -40,10 +36,21 @@
         <div class="hic-person">
           <div class="hic-label">اسم الطالب</div>
           <div class="hic-value hic-name">{{ c.studentName }}</div>
-          <div class="hic-label">الأعوام الدراسية</div>
-          <div class="hic-value hic-years">@for (year of c.years; track $index) {<bdi class="hic-year">{{ year }}</bdi>}</div>
+          <div class="hic-facts">
+            @for (fact of facts(); track fact.label) {
+              <div class="hic-fact" [class.hic-wide]="fact.wide">
+                <div class="hic-label">{{ fact.label }}</div>
+                <div class="hic-value" [class.hic-one-line]="fact.oneLine" [style.font-size.pt]="fact.oneLine ? oneLineSize() : null"><bdi>{{ fact.value }}</bdi></div>
+              </div>
+            }
+          </div>
         </div>
       </div>
+
+      <footer class="hic-foot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg>
+        <span class="hic-foot-text">{{ c.schoolAddress }}</span>
+      </footer>
     </section>
 
     <!-- Back -->
@@ -54,8 +61,20 @@
       </div>
 
       <div class="hic-number-band">
+        <div class="hic-back-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="hic-emblem-heart" d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5z" />
+            <path class="hic-emblem-pulse" d="M5 11.5h3.5l1.5-3 2.5 6 1.7-3H19" />
+          </svg>
+          كارنيه التأمين الصحي لطلاب المدارس
+        </div>
         <div class="hic-number-label">الرقم التأميني</div>
         <div class="hic-value hic-number" dir="ltr">{{ c.insuranceNumber }}</div>
+      </div>
+
+      <div class="hic-years-row">
+        <div class="hic-label">الأعوام المشمولة</div>
+        <div class="hic-value hic-years">@for (year of c.years; track $index) {<bdi class="hic-year">{{ year }}</bdi>}</div>
       </div>
 
       <div class="hic-details">

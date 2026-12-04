@@ -9,17 +9,20 @@ namespace SchoolManager.Management.Application
 		private readonly IStudentHealthInsuranceRepository _repository;
 		private readonly IStudentRepository _studentRepository;
 		private readonly ISchoolInfoRepository _schoolInfoRepository;
+		private readonly IAcademicYearRepository _academicYearRepository;
 		private readonly IMapper _mapper;
 
 		public GetMyChildHealthInsuranceQueryHandler(
 			IStudentHealthInsuranceRepository repository,
 			IStudentRepository studentRepository,
 			ISchoolInfoRepository schoolInfoRepository,
+			IAcademicYearRepository academicYearRepository,
 			IMapper mapper)
 		{
 			_repository = repository;
 			_studentRepository = studentRepository;
 			_schoolInfoRepository = schoolInfoRepository;
+			_academicYearRepository = academicYearRepository;
 			_mapper = mapper;
 		}
 
@@ -36,6 +39,7 @@ namespace SchoolManager.Management.Application
 
 			// The same school info as GET api/school-info/get
 			var school = (await _schoolInfoRepository.GetAllAsync()).FirstOrDefault();
+			var academicYear = await _academicYearRepository.GetByIdAsync(student.AcademicYearId);
 
 			return new ChildHealthInsuranceDto
 			{
@@ -44,6 +48,10 @@ namespace SchoolManager.Management.Application
 				SchoolNameAr = school?.Name.Arabic,
 				SchoolNameEn = school?.Name.English,
 				SchoolAddress = school?.Address,
+				Governorate = school?.Governorate,
+				City = school?.City,
+				PrincipalName = school?.PrincipalName,
+				AcademicYearName = academicYear?.Name,
 				CardDetails = school is null ? new SchoolCardDetailsDto() : _mapper.Map<SchoolCardDetailsDto>(school)
 			};
 		}

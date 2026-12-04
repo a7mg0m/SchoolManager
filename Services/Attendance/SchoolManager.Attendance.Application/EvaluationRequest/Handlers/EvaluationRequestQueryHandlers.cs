@@ -47,7 +47,8 @@ namespace SchoolManager.Attendance.Application
             var parentId = _currentUser.ParentId
                 ?? throw new DomainException("Only a parent can see their evaluation requests.");
 
-            var studentId = query.StudentId;
+            // A student's own login: their own requests only
+            var studentId = _currentUser.OwnStudentOr(query.StudentId);
             var entities = await _repository.SearchAsync(r => r.ParentId == parentId && (studentId == null || r.StudentId == studentId));
             return _mapper.Map<List<EvaluationRequestDto>>(entities.OrderByDescending(r => r.RequestedAt).ToList());
         }

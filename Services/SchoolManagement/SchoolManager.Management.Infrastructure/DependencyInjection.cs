@@ -40,11 +40,7 @@ namespace SchoolManager.Management.Infrastructure
             services.AddScoped<IExclusiveTransaction, ExclusiveTransaction>();
 
             // Employee permissions ([RequirePermission]): read from the Identity service, through the gateway
-            services.AddHttpClient<IPermissionChecker, IdentityPermissionChecker>(client =>
-            {
-                client.BaseAddress = new Uri(configuration["IdentityService:BaseUrl"] ?? "http://localhost:53607/");
-                client.Timeout = TimeSpan.FromSeconds(10);
-            });
+            services.AddIdentityPermissionChecker(configuration);
 
             // Kafka: events are stored in the outbox with the business change, then published in the background
             services.AddKafkaPublisher(configuration);

@@ -22,7 +22,9 @@ namespace SchoolManager.Identity.Infrastructure
             // A person has at most one login: each linked id is unique when set
             builder.HasIndex(p => p.EmployeeId).IsUnique().HasFilter("[EmployeeId] IS NOT NULL");
             builder.HasIndex(p => p.TeacherId).IsUnique().HasFilter("[TeacherId] IS NOT NULL");
-            builder.HasIndex(p => p.ParentId).IsUnique().HasFilter("[ParentId] IS NOT NULL");
+            // One parent login per parent; students' own logins carry their parent's id too
+            builder.HasIndex(p => p.ParentId).IsUnique().HasFilter("[ParentId] IS NOT NULL AND [StudentId] IS NULL");
+            builder.HasIndex(p => p.StudentId).IsUnique().HasFilter("[StudentId] IS NOT NULL");
             builder.HasIndex(p => p.BusId).IsUnique().HasFilter("[BusId] IS NOT NULL");
 
             builder.Property(p => p.FirstName).IsRequired().HasMaxLength(100);

@@ -1,0 +1,150 @@
+<div class="container-fluid">
+  <a routerLink="/exam/committees" class="btn btn-link px-0 mb-2"><i class="pe-7s-angle-left"></i> {{ 'committees.backToList' | translate }}</a>
+
+  @if (isLoading()) {
+    <div class="text-center py-5"><span class="spinner-border"></span></div>
+  }
+  @if (successKey(); as key) {
+    <div class="alert alert-success alert-dismissible py-2">{{ key | translate }}
+      <button type="button" class="btn-close" (click)="successKey.set(null)"></button></div>
+  }
+  @if (errorKey(); as key) {
+    <div class="alert alert-danger py-2">{{ key | translate }}</div>
+  }
+
+  @if (committee(); as c) {
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        <span class="badge bg-primary fs-4">{{ 'committees.committee' | translate }} {{ c.committeeNumber }}</span>
+        <div><small class="text-muted d-block">{{ 'committees.location' | translate }}</small>{{ c.location || '—' }}</div>
+        <div><small class="text-muted d-block">{{ 'committees.school' | translate }}</small>{{ c.schoolName }}</div>
+        <div><small class="text-muted d-block">{{ 'committees.students' | translate }}</small>{{ c.studentCount }} ({{ 'committees.seated' | translate }}: {{ c.seatedCount }})</div>
+      </div>
+    </div>
+    @if (c.namesUnavailable) {
+      <div class="alert alert-warning py-2">{{ 'committees.namesUnavailable' | translate }}</div>
+    }
+
+    <div class="row g-3">
+      <!-- Students and seat numbers -->
+      <div class="col-xl-7">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">{{ 'committees.studentsAndSeats' | translate }}</h5>
+            <button class="btn btn-sm btn-primary" *appCan="'edit'" (click)="saveSeats()" [disabled]="isBusy() || changedSeats().length === 0">
+              {{ 'committees.saveSeats' | translate }} @if (changedSeats().length) { ({{ changedSeats().length }}) }
+            </button>
+          </div>
+          <div class="card-body p-0">
+            <!-- Seat numbers from … to … -->
+            @if (c.students.length > 0) {
+              <div class="p-3 border-bottom bg-light" *appCan="'edit'">
+                <div class="row g-2 align-items-end">
+                  <div class="col-sm-4">
+                    <label class="form-label small mb-1" for="rangeFrom">{{ 'committees.rangeFrom' | translate }}</label>
+                    <input id="rangeFrom" type="number" min="1" class="form-control form-control-sm" dir="ltr"
+                           [value]="rangeFrom()" (input)="setRangeFrom($any($event.target).value)" />
+                  </div>
+                  <div class="col-sm-4">
+                    <label class="form-label small mb-1" for="rangeTo">{{ 'committees.rangeTo' | translate }}</label>
+                    <input id="rangeTo" type="number" min="1" class="form-control form-control-sm" dir="ltr"
+                           [value]="rangeTo()" (input)="rangeTo.set($any($event.target).value.trim()); rangeError.set(null)" />
+                  </div>
+                  <div class="col-sm-4">
+                    <button class="btn btn-sm btn-outline-primary w-100" (click)="fillRange()" [disabled]="!rangeFrom() || !rangeTo()">
+                      {{ 'committees.rangeFill' | translate }}
+                    </button>
+                  </div>
+                </div>
+                @if (rangeError(); as key) {
+                  <div class="text-danger small mt-1">{{ key | translate: { count: c.students.length } }}</div>
+                } @else if (rangeSize() > c.students.length) {
+                  <div class="text-muted small mt-1">{{ 'committees.rangeLeftover' | translate: { count: rangeSize() - c.students.length } }}</div>
+                } @else {
+                  <div class="text-muted small mt-1">{{ 'committees.rangeHint' | translate }}</div>
+                }
+              </div>
+            }
+            @if (c.students.length === 0) {
+              <p class="text-muted text-center my-4">{{ 'committees.noStudents' | translate }}</p>
+            } @else {
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th style="width: 140px;">{{ 'committees.seatNumber' | translate }}</th><th>{{ 'committees.student' | translate }}</th>
+                    <th>{{ 'exams.grade' | translate }}</th><th></th></tr>
+                </thead>
+                <tbody>
+                  @for (s of c.students; track s.studentId) {
+                    <tr>
+                      <td><input type="number" min="1" class="form-control form-control-sm" dir="ltr" [value]="seats()[s.studentId] ?? ''"
+                                 [attr.aria-label]="('committees.seatNumber' | translate) + ' - ' + name(s)"
+                                 [appCanDisable]="'edit'" (input)="setSeat(s.studentId, $any($event.target).value)" /></td>
+                      <td>{{ name(s) || s.studentId }}</td>
+                      <td class="text-muted small">{{ gradeName(s.gradeId) }}</td>
+                      <td class="text-end">
+                        <button class="btn btn-sm btn-outline-danger" *appCan="'edit'" (click)="remove(s)" [disabled]="isBusy()"
+                                [title]="'committees.removeStudent' | translate"><i class="pe-7s-trash"></i></button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Add students -->
+      <div class="col-xl-5" *appCan="'edit'">
+        <div class="card h-100">
+          <div class="card-header"><h5 class="mb-0">{{ 'committees.addStudents' | translate }}</h5></div>
+          <div class="card-body">
+            <label class="form-label" for="addGrade">{{ 'exams.grade' | translate }}</label>
+            <select id="addGrade" class="form-select mb-2" [value]="addGradeId()" (change)="chooseGrade($any($event.target).value)">
+              <option value="">{{ 'common.chooseOne' | translate }}</option>
+              @for (g of addGrades(); track g.id) { <option [value]="g.id">{{ name(g) }}</option> }
+            </select>
+            @if (loadingCandidates()) {
+              <div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div>
+            } @else if (addGradeId()) {
+              <p class="small text-muted">{{ 'committees.candidatesHint' | translate: { count: candidates().length } }}</p>
+              <div class="d-flex gap-2 mb-2">
+                <input type="search" class="form-control form-control-sm" [placeholder]="'common.search' | translate"
+                       [value]="candidateSearch()" (input)="candidateSearch.set($any($event.target).value)" />
+                <button class="btn btn-sm btn-outline-secondary text-nowrap" (click)="chooseAllVisible()">{{ 'committees.chooseAll' | translate }}</button>
+              </div>
+              <!-- The committee's size: choose the first N students of the list -->
+              @if (candidates().length > 0) {
+                <div class="d-flex gap-2 mb-2 align-items-center">
+                  <label class="small text-nowrap mb-0" for="chooseCount">{{ 'committees.chooseCount' | translate }}</label>
+                  <input id="chooseCount" type="number" min="1" [max]="visibleCandidates().length" class="form-control form-control-sm" dir="ltr"
+                         style="max-width: 110px;" [value]="chooseCount()" (input)="chooseCount.set($any($event.target).value)"
+                         (keydown.enter)="chooseFirst()" />
+                  <button class="btn btn-sm btn-outline-primary text-nowrap" (click)="chooseFirst()" [disabled]="!chooseCount()">
+                    {{ 'committees.chooseFirst' | translate }}
+                  </button>
+                </div>
+                @if (chooseCountNote(); as note) {
+                  <div class="small text-warning mb-2">{{ note.key | translate: note.params }}</div>
+                }
+              }
+              <div class="border rounded" style="max-height: 380px; overflow: auto;">
+                @for (s of visibleCandidates(); track s.studentId) {
+                  <label class="d-flex gap-2 align-items-center px-2 py-1 border-bottom">
+                    <input type="checkbox" class="form-check-input mt-0" [checked]="chosen().has(s.studentId)" (change)="toggle(s.studentId)" />
+                    {{ name(s) }}
+                  </label>
+                } @empty {
+                  <p class="text-muted small text-center my-3">{{ 'committees.noCandidates' | translate }}</p>
+                }
+              </div>
+              <button class="btn btn-success mt-2" (click)="addChosen()" [disabled]="isBusy() || chosen().size === 0">
+                {{ 'committees.addChosen' | translate: { count: chosen().size } }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

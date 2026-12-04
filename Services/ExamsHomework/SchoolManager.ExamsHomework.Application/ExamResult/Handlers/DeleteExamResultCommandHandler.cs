@@ -10,8 +10,11 @@ namespace SchoolManager.ExamsHomework.Application
         private readonly IExamResultRepository _repository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public DeleteExamResultCommandHandler(IExamResultRepository repository, IUnitOfWork unitOfWork)
+        private readonly IExamRepository _exams;
+
+        public DeleteExamResultCommandHandler(IExamResultRepository repository, IUnitOfWork unitOfWork, IExamRepository exams)
         {
+            _exams = exams;
             _repository = repository;
             _unitOfWork = unitOfWork;
         }
@@ -20,6 +23,7 @@ namespace SchoolManager.ExamsHomework.Application
         {
             var entity = await _repository.GetByIdAsync(command.Id)
                 ?? throw new KeyNotFoundException($"ExamResult {command.Id} not found");
+            (await _exams.GetByIdAsync(entity.ExamId))?.EnsureResultsEditable();
 
             _repository.Remove(entity);
             await _unitOfWork.SaveChangesAsync();

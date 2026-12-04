@@ -1,5 +1,4 @@
 using FluentValidation;
-using SchoolManager.Management.Domain;
 
 namespace SchoolManager.Management.Application
 {
@@ -8,13 +7,12 @@ namespace SchoolManager.Management.Application
     {
         public SchoolCardDetailsDtoValidator()
         {
-            RuleFor(x => x.Governorate).Must(v => Fits(v, Domain.SchoolInfo.MaxGovernorateLength)).WithMessage("GovernorateTooLong");
             RuleFor(x => x.SpecialistClinic).Must(v => Fits(v, Domain.SchoolInfo.MaxCardDetailLength)).WithMessage("SpecialistClinicTooLong");
             RuleFor(x => x.Hospital).Must(v => Fits(v, Domain.SchoolInfo.MaxCardDetailLength)).WithMessage("HospitalTooLong");
-            RuleFor(x => x.PrincipalName).Must(v => Fits(v, Domain.SchoolInfo.MaxCardDetailLength)).WithMessage("PrincipalNameTooLong");
             RuleFor(x => x.InsuranceBranchManager).Must(v => Fits(v, Domain.SchoolInfo.MaxCardDetailLength)).WithMessage("InsuranceBranchManagerTooLong");
         }
 
-        private static bool Fits(string? value, int max) => (value?.Trim().Length ?? 0) <= max;
+        /// <summary>Length without the spaces around it</summary>
+        internal static bool Fits(string? value, int max) => (value?.Trim().Length ?? 0) <= max;
     }
 }
